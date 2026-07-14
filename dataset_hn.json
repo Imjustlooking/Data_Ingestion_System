@@ -1,0 +1,602 @@
+[
+  {
+    "author": "Timon3",
+    "content": "Could you explain why I \"should\" be celebrating that? There's no logical sequence leading from \"caring about people & animals dying\" to \"one should think that previous mass extinctions were good\".",
+    "time": "2026-07-15 00:08:57",
+    "url": "https://news.ycombinator.com/item?id=48908986"
+  },
+  {
+    "author": "thisisit",
+    "content": "> Taylor Sheridan can do a new series where a Ranch owned by a family for many generations is targeted by a Datacentre company.More likely he is going to make something like Landman: https://en.wikipedia.org/wiki/Landman_(TV_series)#Renewable_...story about how a datacenter operator manages the datacenter and people while spreading misinformation about the impact of datacenters on people.",
+    "time": "2026-07-15 00:08:56",
+    "url": "https://news.ycombinator.com/item?id=48908985"
+  },
+  {
+    "author": "GenerWork",
+    "content": ">There's no world in which they will vibecode a solution.It's not like the Bank of Americas of the world are going to get an Anthropic or OpenAI API key, and then use the prompt \"move this off of COBOL please\". They'll either hire a contractor who'll work out how to best utilize AI to migrate the existing codebase off of mainframes, or spin up an internal team to do the same thing.",
+    "time": "2026-07-15 00:08:53",
+    "url": "https://news.ycombinator.com/item?id=48908984"
+  },
+  {
+    "author": "robbomacrae",
+    "content": "This looks really interesting and a unique take on the AI agent orchestration. I think we need a bunch of experiments in this area as it's clear we are entering a new paradigm and the tools for it are lacking. The session tree in particular has merits.I've got my own attempt with OrcaBot (short for orchestration of bots). It's also been a 6 month solo build experiment. I'm not trying to plug.. just that I'm also neck deep in Steve Yegge's Stage 8 AI-assisted coding chart and understand how much thought and effort went into this.Thinking about where this is all going with talking to AI like fully autonomous employees similar to @Claude can you see a comms app type approach that combines something like slack with your tree/thread structure? It's somewhat orthogonal to your \"inspect everything\" but could intersect by bringing click through/open in options...",
+    "time": "2026-07-15 00:08:39",
+    "url": "https://news.ycombinator.com/item?id=48908982"
+  },
+  {
+    "author": "Paradigma11",
+    "content": "The destruction of Northstream 2 had no effect at all on the energy supply to Germany. The remaining capacity to Russia was never used over 50%, if that. \nConsidering Russia intentionally drove up prices in the months leading up to the invasion and even rented storage capacity to keep it empty to better blackmail, there never was a sane argument for keeping the gas imports from Russia going.",
+    "time": "2026-07-15 00:08:31",
+    "url": "https://news.ycombinator.com/item?id=48908981"
+  },
+  {
+    "author": "govarun",
+    "content": "love oodle’s speed and the best in class mcp. excited to try out agent tracing and evaluate the accumulated failure patterns",
+    "time": "2026-07-15 00:08:24",
+    "url": "https://news.ycombinator.com/item?id=48908980"
+  },
+  {
+    "author": "boothby",
+    "content": "This is such a strange perspective to me.  I wouldn't describe anybody I know in this way.  Do you not engage in thoughtful conversation with the people you meet?  Do you not know people who make art as a hobby?  When techies propound such a dim view of humanity, I truly fear for our species.  Your wealthy employer will not shed a tear when destruction visits you.",
+    "time": "2026-07-15 00:08:22",
+    "url": "https://news.ycombinator.com/item?id=48908979"
+  },
+  {
+    "author": "fc417fc802",
+    "content": "I agree in general but on the other hand, isn't removal of unauthorized private property from public lands a routine duty of local government employees? So if anything I feel like flock is lucky the cameras weren't physically destroyed upon removal.",
+    "time": "2026-07-15 00:08:21",
+    "url": "https://news.ycombinator.com/item?id=48908978"
+  },
+  {
+    "author": "gojkoa",
+    "content": "For a SaaS we launched about 7 years ago, the initial people came from LinkedIn, so my suggestion would be to look for people on linkedin that fit your target profile and ask them for a bit of time to discuss their workflow/issues and how they are fixing them now. If not linkedin, find where people that fit your target profile hang out online (is it a sub-reddit, is there some kind of forum?). if not online, try to find an actual conference and visit it, chat to people in the hallways.Don't pitch the product, talk about researching for the product (which is what you'll be doing anyway, but some of those initial interview people may become your best advocates). People that genuinely have the problem you want to solve will want to help.Steve Blank has a nice segment on the ideal people to involve here in The Four Steps to the Epiphany, calling them Earlyvangelists. One big thing to look for is that people have identified a problem that you're solving, tried to solve it themselves, and in an ideal scenario have a budget for a better solution (see https://www.votito.com/methods/earlyvangelists/ for more)._The Mom Test_ book is an excellent interview guide for this stage, and you'll figure out the questions to ask from there. here's my checklist from when I used it a while ago (not verbatim from the book, so best to actually read the book).- how do you currently solve X - and how much time do you spend on it? can you show me how you do it?\n- what happened the last time X came up? talk me through the last time it happened. \n- if not solved, why not\n- have you tried finding a different solution for it? \n- why do you bother doing it?\n- what are the implications of that?\n- what else have you tried?\n- who else should I talk to?\n- anything else I should have asked?to find if the problem you want to solve even matters at all: \n- how much time do you spend on it each week?\n- which tools and services are you using for it?\n- what have you already tried doing to improve this?\n- what are the 3 big things you’re trying to fix or improve right now?",
+    "time": "2026-07-15 00:08:20",
+    "url": "https://news.ycombinator.com/item?id=48908977"
+  },
+  {
+    "author": "adithyassekhar",
+    "content": "You’d lose your ability to interview at a different workplace.",
+    "time": "2026-07-15 00:08:20",
+    "url": "https://news.ycombinator.com/item?id=48908976"
+  },
+  {
+    "author": "throwaway_20357",
+    "content": "It's the continuation of a process that is going on for 25-30 years. As others have noted, Germany's industrial base is eroding due to high energy costs and Chinese competition. Its political decisions over the last two decades have been questionable, accelerating the decline and any true reform is unlikely to get a majority in the current gerontocratic society. There is no need to attribute this to malice, I think it can adequately be explained by incompetence.",
+    "time": "2026-07-15 00:08:06",
+    "url": "https://news.ycombinator.com/item?id=48908974"
+  },
+  {
+    "author": "Bender",
+    "content": "[delayed]",
+    "time": "2026-07-15 00:08:05",
+    "url": "https://news.ycombinator.com/item?id=48908973"
+  },
+  {
+    "author": "olooney",
+    "content": "> so hopefully you can refresh a few times and get a fresh one every timeIf you randomly sample from only 60 quotes, then after 10 refreshes there will be a greater than 50% chance of at least one repeat, and by 20 refreshes it's up to 95%. This is an example of the birthday paradox[1].On the flip side, if someone wants to see all 60 quotes, they will have to refresh the page an average of 281 times, mostly (~80%) seeing quotes they've already seen before. This is an example of the coupon collector's problem[2].The way to avoid both these problems is to shuffle the quotes into a random order, just once, and remember that order. The first time a user comes to the page, start at a random index in that shuffled list, and from then on, simply move to the next item in the list. Every user will get a unique set of random quotes, but will see no repeats until the list is exhausted, and will be guaranteed to be able to see all available content in just 60 refreshes.[1]: https://en.wikipedia.org/wiki/Birthday_problem[2]: https://en.wikipedia.org/wiki/Coupon_collector%27s_problem",
+    "time": "2026-07-15 00:07:56",
+    "url": "https://news.ycombinator.com/item?id=48908970"
+  },
+  {
+    "author": "devin",
+    "content": "Yeah, I imagine this is a big part of it.",
+    "time": "2026-07-15 00:07:56",
+    "url": "https://news.ycombinator.com/item?id=48908969"
+  },
+  {
+    "author": "Telemakhos",
+    "content": "An American and a European sit at a bar drinking.  Their Chinese friend, who had been detained by business, comes and joins them.  After he's started his drink, the bartender warns them all that it's dangerous to drink and drive.  The American and European stop drinking and sit around chatting, hoping to pass enough time to sober up before heading home.  The Chinese man, however, reasons that the American and European have cumulatively consumed more distilled pleasure than he has, and so it is his right to keep indulging, despite having been warned about the danger that drunk driving poses to himself and others.In the face of what is advertised as an existential global threat, the argument that the Chinese should be excused for failing to curb their emissions, on the grounds that others in the past also emitted, contradicts the idea that emissions pose an existential global threat.",
+    "time": "2026-07-15 00:07:50",
+    "url": "https://news.ycombinator.com/item?id=48908968"
+  },
+  {
+    "author": "TheCycoONE",
+    "content": "About 20 years ago I learned if I took my laptop to class and typed my notes I didn't retain nearly as well as if I took a pen and notebook.I was in computer science in Canada and probably 5-10% of people brought laptops to class as far as I recall. A few people had to use the labs, but most students had their own computer or laptop at that time.",
+    "time": "2026-07-15 00:07:48",
+    "url": "https://news.ycombinator.com/item?id=48908967"
+  },
+  {
+    "author": "khurs",
+    "content": "Really? How ironic",
+    "time": "2026-07-15 00:07:19",
+    "url": "https://news.ycombinator.com/item?id=48908966"
+  },
+  {
+    "author": "Sharlin",
+    "content": "Well, \"load-bearing\" is specifically an engineering term :D Actual engineering, not software \"engineering\".",
+    "time": "2026-07-15 00:07:16",
+    "url": "https://news.ycombinator.com/item?id=48908965"
+  },
+  {
+    "author": "iamjackg",
+    "content": "I'd love to see that tool.",
+    "time": "2026-07-15 00:07:09",
+    "url": "https://news.ycombinator.com/item?id=48908964"
+  },
+  {
+    "author": "derwiki",
+    "content": "Oooh thank you! It is an excellent hitch!",
+    "time": "2026-07-15 00:06:56",
+    "url": "https://news.ycombinator.com/item?id=48908962"
+  },
+  {
+    "author": "verdverm",
+    "content": "Those sticks look less effective today. The hegemony is in recession as the rest of the world smiles, pays omage to dear leader as needed, and works to decouple in the background.",
+    "time": "2026-07-15 00:06:52",
+    "url": "https://news.ycombinator.com/item?id=48908961"
+  },
+  {
+    "author": "psd1",
+    "content": "\"These are groups that i invented\".I know a few upper-crust families, including a hereditary title. They all care about their children, like the majority of human beings. But this blogger doesn't think we hate posh people enough, so necessarily they abuse their young.It snacks of \"jews will eat your baby\". It's not the vitriol that offends me, it's the stupidity.",
+    "time": "2026-07-15 00:06:52",
+    "url": "https://news.ycombinator.com/item?id=48908960"
+  },
+  {
+    "author": "queenkjuul",
+    "content": "\"Here's why this version is bulletproof\" right before it fails in exactly the same way as the previous bulletproof implementation...",
+    "time": "2026-07-15 00:06:50",
+    "url": "https://news.ycombinator.com/item?id=48908959"
+  },
+  {
+    "author": "dominotw",
+    "content": "if we were really thinking then llm wouldn't have been able to compress all knoweldge into few gbs.everyone is just thinking about how to recall, remix and repeat.",
+    "time": "2026-07-15 00:06:41",
+    "url": "https://news.ycombinator.com/item?id=48908958"
+  },
+  {
+    "author": "sylware",
+    "content": "The \"less worse scenario of internet communication privacy\" is direct IPv6(coze IPv4 with custom port redirections is messy, local custom IPv6 built on ISP provided prefix is much less messy) with custom UDP(or TCP, since its usage is broader than UDP then looks more \"normal\") ports, E2E encryption with non-public pre-shared keys. If you are competent enough, you would have custom modifications on some standard crypto (usually session pre-shared masks, which generation code is pre-shared) with a super simplified video/audio/text protocol (probably a super lean SIP or XMPP). Ofc, no clear protocol negotiations of any kind, the traffic is immediatly encrypted. If you really want to push it, your protocol should be isochronous and have fixed size data frames (\"static\", with probably an exception upon tranfering really big data files, unless you are really patient). Of course, everything coded in assembly on various ISAs, optional simple code generators coded in assembly themselves without abuse of any assembler pre-processor, which means the usage of some common binary specifications).This should give you a rather \"good\" protection against mass-monitoring, and against John Doh, \"hacker only on Sundays\".Yeah, and we did not talk about your \"corpo\" hardware, your system software built with silent backdoor inject... ahem... I meant \"compilers\".And in the end with all that, if the 'services' or some experienced hacking team really want to watch _you_, don't worry, they will: they don't need your password or any of your crypto keys/data.",
+    "time": "2026-07-15 00:06:40",
+    "url": "https://news.ycombinator.com/item?id=48908957"
+  },
+  {
+    "author": "ryukoposting",
+    "content": "Put this in another comment, but social conventions for driving vary a lot by region... in the US at least. Can't speak for anywhere else. In Chicago, if you're driving the speed limit on an interstate, people just assume you're geriatric or stoned. The flow of traffic is consistently 10-15 over on all Chicago area interstates. Cops do 20 over. But, in the Bay, unimpeded flow tends to rest at 0-5 over.As someone who isn't a speed demon, I still like the police warnings because it's a timely reminder to check myself. Am I matching the flow of traffic? Do I blend in? Am I making myself a target?",
+    "time": "2026-07-15 00:06:39",
+    "url": "https://news.ycombinator.com/item?id=48908956"
+  },
+  {
+    "author": "seanmcdirmid",
+    "content": "How would rooftop solar even work in China, especially in Chinese cities? Is the assumption that SFHs or at least row homes are as common in China as they are in other countries?",
+    "time": "2026-07-15 00:06:38",
+    "url": "https://news.ycombinator.com/item?id=48908955"
+  },
+  {
+    "author": "weberer",
+    "content": ">in a climate where passive-cooling isn't viableChips can also be water cooled, and Texas borders an endless supply of water in the Gulf of America.",
+    "time": "2026-07-15 00:06:34",
+    "url": "https://news.ycombinator.com/item?id=48908954"
+  },
+  {
+    "author": "catigula",
+    "content": "Unfortunately, his plans aren't very good.Being good at developing AI and being good at AI safety are diametrically different skillsets with obvious conflicts of interest.",
+    "time": "2026-07-15 00:06:29",
+    "url": "https://news.ycombinator.com/item?id=48908953"
+  },
+  {
+    "author": "jdw64",
+    "content": "I agree with many points.Even on Hacker News, when you see debates like 'X technology is good' or 'X technology is bad,' most of it seems to be about identity. And that identity often originates from the community they belong to.The first identity usually starts with a community or the person who created it. Once the community forms, people under it often forget the original reasons and just accept it as their identity.This is especially true for technology related issues, because the market share of a technology is directly tied to one's career, which makes it even more prone to becoming an identity issue.I also do some 'thinking' in certain areas, but most of the time I don't. As my field gets deeper, it becomes harder to allocate cognitive resources to other areas. So in general, most people follow the crowd's opinion, but only maintain deep, thoughtful thinking, including 'taste,' in a few specific technical domains.",
+    "time": "2026-07-15 00:06:24",
+    "url": "https://news.ycombinator.com/item?id=48908952"
+  },
+  {
+    "author": "PapstJL4U",
+    "content": ">AI lets me offload things that I don't need to know and frees up my brain to push farther than I could before.How can you push your brain go farther than ever, when you don't use it for the basic task?Higher Math does not work without understanding \"lower\" Math, running long runs does not work without starting on shorter runs. Thinking about complicated staff will probly not work, if you can't think about the easy stuff.One can not learn a language without vocabulary and skipping learning verbs in a foreign language, because dictionaries exists does not bring one closer to being able to speak.",
+    "time": "2026-07-15 00:06:21",
+    "url": "https://news.ycombinator.com/item?id=48908951"
+  },
+  {
+    "author": "dontwannahearit",
+    "content": "I think this misses the point. As the article points out, people could and would act differently in different contexts: Home, the Church, the Bar. They weren't lacking opportunity to \"exist completely\".The whole point of the omni-context is that you are putting yourself in a space where you have to act in a way that is appropriate to all of those places.I would say things in the Bar that I would not want the reverend, my grandmother or my children to hear - but in the uni-context I have to mediate my speech to what is appropriate to all of those audiences or risk judgement for it.The uni-context discourages expression. It's like a dystopia where everything you say and do is recorded and can be recalled for judgement at any time. And yet people sign up for it.Trying to maintain separate context, different identities across platforms is an attempt to fight against that and to limit the risk that something I say on one plaform is not going to destroy my social credit in every other platform where I participate.",
+    "time": "2026-07-15 00:06:17",
+    "url": "https://news.ycombinator.com/item?id=48908949"
+  },
+  {
+    "author": "inigyou",
+    "content": "You made me wonder what would happen if I put a sign out front advertising people can borrow my lawnmower for free.Worst I'd have to lose is a lawnmower.I don't have a lawnmower or a lawn. But if I did... interesting experiment.",
+    "time": "2026-07-15 00:06:10",
+    "url": "https://news.ycombinator.com/item?id=48908948"
+  },
+  {
+    "author": "bklosky",
+    "content": "Regardless of your personal feelings about AI, this is pretty clumsy regulation that will just cause Tiebout sorting away from NY. If there are negative externalities, tax 'em, use the proceeds for some feel-good social programming, and let the data center builders internalize the costs...",
+    "time": "2026-07-15 00:06:05",
+    "url": "https://news.ycombinator.com/item?id=48908947"
+  },
+  {
+    "author": "socalgal2",
+    "content": "It's hard to go look in the app store and see what a dumpster fire it actually is and then claim Apple is trying. They aren't. They're just claiming that as marketing to keep their money making machine.",
+    "time": "2026-07-15 00:06:04",
+    "url": "https://news.ycombinator.com/item?id=48908946"
+  },
+  {
+    "author": "wolrah",
+    "content": "> And if you're cycling them every day like this, they're not going to last more than 15~20 years.You can't make a blanket statement like that because it depends on a lot of variables about their specific battery system and power needs.  If you have just enough battery to get through a normal day so you're running them top to bottom every day then sure, those are likely to have a relatively short life.  If you've set up your system with extra capacity to support extended total grid outages and/or bad weather now your normal days might only be cycling from 80% down to 60% and back.  Of course battery chemistry is also relevant, and a home battery system doesn't need to care about energy density or peak charge/discharge rates in the same way an EV might.On top of all that, now that we're over 15 years in to mass-produced EVs we've learned that our battery life expectations were generally pessimistic.  As long as the batteries are kept within a reasonable temperature range and not otherwise abused they tend to be in pretty good condition even this far in to their expected service life.  Home energy storage systems are a lot easier on batteries than automotive use so as a general rule they should last even longer even with similar cycle counts.",
+    "time": "2026-07-15 00:05:59",
+    "url": "https://news.ycombinator.com/item?id=48908944"
+  },
+  {
+    "author": "freejazz",
+    "content": "> areas won't move the needleWont move the needle? Go ahead and build shit in your community, I'm happy its being kept out of mine. Stop trying to pretend like NY is trying to legislate the nation by maintaining its own front and backyard.",
+    "time": "2026-07-15 00:05:44",
+    "url": "https://news.ycombinator.com/item?id=48908943"
+  },
+  {
+    "author": "Aissen",
+    "content": "One of the reasons I never run any agent on my home machine. Containment is mandatory, even more with proprietary harnesses.",
+    "time": "2026-07-15 00:05:43",
+    "url": "https://news.ycombinator.com/item?id=48908942"
+  },
+  {
+    "author": "mikewarot",
+    "content": "I'll never forget the time a programmer had his intuition broken by an Arduino and a set of LEDs.He built a project pretty much as described but as the Arduino turned on multiple outputs, each LED got dimmer.He knew that it didn't matter which side of an LED a current limiting resistor was on, the circuit worked identically. He decided therefore that having many separate resistors could be refactored in just using one.A perfectly reasonable conclusion from a programmer perspective, turned out wrong in terms of circuits.Learning OpenCAD and getting a 3d printer offers similar challenges.",
+    "time": "2026-07-15 00:05:29",
+    "url": "https://news.ycombinator.com/item?id=48908941"
+  },
+  {
+    "author": "minraws",
+    "content": "Demis has only 1 plan, how to dodge releasing a new model at this point, jokes aside I value thinking about AI safety, but are we really so close to AGI? It doesn't feel like it, LLMs still diagnose my headache as a chronic illness or a brain tumor from time to time... honestly stressful.",
+    "time": "2026-07-15 00:05:20",
+    "url": "https://news.ycombinator.com/item?id=48908940"
+  },
+  {
+    "author": "wrs",
+    "content": "The gun is not smoking; it’s an honest footgun that will be load-bearing when it lands.",
+    "time": "2026-07-15 00:05:11",
+    "url": "https://news.ycombinator.com/item?id=48908936"
+  },
+  {
+    "author": "copperx",
+    "content": "[delayed]",
+    "time": "2026-07-15 00:05:10",
+    "url": "https://news.ycombinator.com/item?id=48908935"
+  },
+  {
+    "author": "seanmcdirmid",
+    "content": "China’s problem is geography and density: they have plenty of ideal land for solar in the west, but people largely live in the east in tall apartment blocks in cities that are often cloudy. They build lines to send the power east, but can only build so much capacity per year while the problem is pretty big.I reckon more Australians live in SFHs than apartment blocks (so have roofs where personal solar makes sense), and the major cities get more son than eastern Chinese cities do.",
+    "time": "2026-07-15 00:05:08",
+    "url": "https://news.ycombinator.com/item?id=48908934"
+  },
+  {
+    "author": "foobarqux",
+    "content": "Thanks!I use fluidaudiocli and it's unfortunate that it doesn't support streaming (e.g. from a named pipe); that would have been an easy workaround to both the pipelining problem and the faster-decoder problem.",
+    "time": "2026-07-15 00:05:07",
+    "url": "https://news.ycombinator.com/item?id=48908933"
+  },
+  {
+    "author": "rm30",
+    "content": "I don't think we are offloading thinking to AI. We just started to use it. AI is a tool useful to write text, for a fast searching, for the boring work. Personally I don't take the first answer, I like to challenge, to ask why, to tell it's wrong.",
+    "time": "2026-07-15 00:05:06",
+    "url": "https://news.ycombinator.com/item?id=48908932"
+  },
+  {
+    "author": "inigyou",
+    "content": "I believe this is often because things fall off the internet. Back in the early days, things were added more frequently than they were removed, because there wasn't much to remove. Now, it's reached equilibrium - things are also frequently removed.",
+    "time": "2026-07-15 00:05:02",
+    "url": "https://news.ycombinator.com/item?id=48908931"
+  },
+  {
+    "author": "bakies",
+    "content": "What about watchdog groups?",
+    "time": "2026-07-15 00:04:58",
+    "url": "https://news.ycombinator.com/item?id=48908930"
+  },
+  {
+    "author": "tehlike",
+    "content": "Word salad for regulatory capture.",
+    "time": "2026-07-15 00:04:51",
+    "url": "https://news.ycombinator.com/item?id=48908929"
+  },
+  {
+    "author": "RevEng",
+    "content": "This is exactly the lens I use myself. I write AI software and I use it in my development process, but I try to use the AI to do things that don't remove my agency, but extend my capabilities: \n- Debug things. It knows way more than I do in many areas and it sees things I will miss. If I'm struggling to find the answer, maybe it will succeed. \n- Review things. It has a wealth of experience I couldn't possibly have. Ask it to critique my work and provide an alternative perspective that I can't provide myself \n- Implement a design. I have already gone through the thoughtful engineering to decide what to do and how to do it. The rest amounts to translating pseudocode to the programming language. Let it type what I would have typed anyway and save me the hassle of typos, looking up function and parameter names, and other such mechanical details. Let me use that time and mental effort to better consider my design, try more alternatives, or build more things, providing more value overall. \n- Suggest ideas. Even as a 20 year professional, there are things I don't know or haven't considered. Is there a newer, faster, or more maintainable way of doing this? Is what I wrote clear to anyone other than myself? Before AI, I would ask coworkers, search the web, or reference other sources. Now I can get an immediate suggestion from something with tremendous knowledge at almost no cost. It's full up to be to consider what it suggests, further explore the used and learn about them - I don't take the AI at its word and let it decide what is best for me. But I do use it to gain perspective and explore alternatives.There are some common traits about the thighs I use AI for. They are this that I either couldn't possibly do myself (because I'm biased, or unfamiliar, or have no access to the expertise) or that I would spend a lot of time while having little agency (mechanical translation). I am not replacing learning, thinking, or deciding. I think this is the key difference.",
+    "time": "2026-07-15 00:04:46",
+    "url": "https://news.ycombinator.com/item?id=48908927"
+  },
+  {
+    "author": "dwedge",
+    "content": "Ironically I just caught myself offloading the thinking about this article to the comment section before I read it",
+    "time": "2026-07-15 00:04:45",
+    "url": "https://news.ycombinator.com/item?id=48908926"
+  },
+  {
+    "author": "u8080",
+    "content": "If we end rents, who will decide which land belongs to you(Berlin downtown or Shitholeburg province)?",
+    "time": "2026-07-15 00:04:43",
+    "url": "https://news.ycombinator.com/item?id=48908925"
+  },
+  {
+    "author": "MomsAVoxell",
+    "content": "The 'ls' problem is me just being a dufus and not setting up ollama to have tool access .. but I can confirm that plugging/unplugging my laptop into a USB-C hub (to get another monitor and keyboard/mouse) seems to plague Juggler in such a way that the system reboots, and only while it is actively engaged in an ollama connection, answering a prompt.  Maybe its a resource issue - this is not the fattest machine for the job, after all.",
+    "time": "2026-07-15 00:04:41",
+    "url": "https://news.ycombinator.com/item?id=48908924"
+  },
+  {
+    "author": "therobots927",
+    "content": "I’ve found that when I ask AI to do something for me that I know how to do myself - but would rather not spend the time doing - there is a not insignificant chance that the AI will return a subpar result, which I can usually tell rather quickly. Either by glancing at the code, or trying to compile it and getting an error.This happens frequently enough that it creates a real disincentive for me to use AI for anything that I already know how to do - and use it exclusively for things I don’t know how to do.It’s deeply frustrating to realize you just wasted 20 minutes posting error messages into Claude when you could’ve just locked in and written it yourself.",
+    "time": "2026-07-15 00:04:38",
+    "url": "https://news.ycombinator.com/item?id=48908923"
+  },
+  {
+    "author": "packetlost",
+    "content": "Honestly, using AI helps me get more done in a day because I can delegate some decision making to it, usually inconsequential stuff.",
+    "time": "2026-07-15 00:04:36",
+    "url": "https://news.ycombinator.com/item?id=48908922"
+  },
+  {
+    "author": "otterley",
+    "content": "It only applies to DCs > 50MW.",
+    "time": "2026-07-15 00:04:26",
+    "url": "https://news.ycombinator.com/item?id=48908920"
+  },
+  {
+    "author": "ddp26",
+    "content": "When I know something is (primarily) AI generated, I lose interest.The exception is when it's about a niche I care about, e.g. an analysis of opening trends of early world chess champions. I'll read AI on that for an hour.My sense is that, for most writing,  it's fundamentally interpersonal, the information is about the author as much as it is about the world.Maybe this flood of slop will cause people to care more about the substance of the writing, not the perspectives of the writing.",
+    "time": "2026-07-15 00:04:00",
+    "url": "https://news.ycombinator.com/item?id=48908917"
+  },
+  {
+    "author": "zloy88",
+    "content": "Lol, wdym. I like to prompt it that I want evidence, so when there is any new topic where I currently don't know how to tackle it myself, I ask that it does a research and give me evidence. So i can check the sources myself. Like I said, I let it spoon feed me.When I know upfront how to do anything, I just give all the instructions. But the OPs point was If we offload thinking too much, so that's why I was just thinking about this example when I need thinking - that's usually when I need to learn something new.",
+    "time": "2026-07-15 00:03:58",
+    "url": "https://news.ycombinator.com/item?id=48908916"
+  },
+  {
+    "author": "rglullis",
+    "content": "I was born and raised in Brazil. I can tell you that even today most orphans would rather have the life of this girl than growing up in the system.",
+    "time": "2026-07-15 00:03:49",
+    "url": "https://news.ycombinator.com/item?id=48908915"
+  },
+  {
+    "author": "plaidthunder",
+    "content": "> the modern lifeI don't think modernity caused any sort of degradation.You said it yourself, \"thinking is hard work\". It's rational to save energy. This might even have incentivized the emergence of mimesis in humans, which is arguably the foundation of our ability to cooperate at large scale.https://en.wikipedia.org/wiki/MimesisMaybe a few of us do the hard work of thinking, and, if we figure out something novel and useful, huge numbers of people ape us uncritically. It's not an inspiring picture of humanity, but it's also not a reason to disparage anyone. More of a fact of life to be dealt with strategically.",
+    "time": "2026-07-15 00:03:45",
+    "url": "https://news.ycombinator.com/item?id=48908914"
+  },
+  {
+    "author": "inigyou",
+    "content": "It also works both ways. Yes a plumber can be more easily outed as anti-gay and fired, but the same uni-context makes the plumber more likely to be anti-gay and more strongly anti-gay in the first place. Being exposed to anti-gay propaganda all the time will do that. Otherwise you just have people who are like, their church told them it was bad to be gay, but they don't really care about it.",
+    "time": "2026-07-15 00:03:43",
+    "url": "https://news.ycombinator.com/item?id=48908913"
+  },
+  {
+    "author": "freudenschade",
+    "content": "Yes, this and \"belt-and-suspenders\" are the ones that I notice the most. I also have non-native English speaking coworkers who have started using these terms/phrases recently, which makes me think that they're outsourcing all their writing.",
+    "time": "2026-07-15 00:03:40",
+    "url": "https://news.ycombinator.com/item?id=48908912"
+  },
+  {
+    "author": "president_zippy",
+    "content": "If it says \"goatse\" on it or it's only in bars (i.e. adults only venues), I don't mind it. As long as nobody is showing this to anyone under 18, IDGAF.California is full of degenerate freaks who do way worse shit like going on naked group bike rides in full public view.",
+    "time": "2026-07-15 00:03:38",
+    "url": "https://news.ycombinator.com/item?id=48908911"
+  },
+  {
+    "author": "Aperswal",
+    "content": "The basic logic for default routing or flex routing?",
+    "time": "2026-07-15 00:03:33",
+    "url": "https://news.ycombinator.com/item?id=48908910"
+  },
+  {
+    "author": "enraged_camel",
+    "content": "About a decade ago I worked with a product manager who used that phrasing constantly, so it kind of stuck with me.",
+    "time": "2026-07-15 00:03:31",
+    "url": "https://news.ycombinator.com/item?id=48908909"
+  },
+  {
+    "author": "whitten",
+    "content": "Since computational biology is all about simulation, do the chloroplast, the mitochondria, and now the nitro-last, have definitions that could be actively simulated ?",
+    "time": "2026-07-15 00:03:23",
+    "url": "https://news.ycombinator.com/item?id=48908908"
+  },
+  {
+    "author": "Ronsenshi",
+    "content": "I know people like that - the amount of inane, obsessive and just strange conversations they have with AI is concerning - there's never any actually useful result or information that they get out of these chats.Furthermore, there are some clearly wrong questions where person asks AI to make some kind of numerical evaluation of some data. And evaluation is done entirely through inference - essentially a hallucination, instead of some one-off python script which can actually give deterministic calculated evaluation. Yet they accept the answer AI gives them.",
+    "time": "2026-07-15 00:03:22",
+    "url": "https://news.ycombinator.com/item?id=48908907"
+  },
+  {
+    "author": "Aperswal",
+    "content": "This isn't open sourced, as of now.The routing is largely pass through or standard conversions between API surfaces.The SDK uses the OpenAPI specs for it's given API surface.The eval is in the hero of the website itself, everyday it updates with the current median cost saved and latency traded.Additionally, there are a few demos I have added to the website right under the hero.",
+    "time": "2026-07-15 00:03:19",
+    "url": "https://news.ycombinator.com/item?id=48908906"
+  },
+  {
+    "author": "unkeen",
+    "content": "Traditionally, it also has the meaning of \"Personen von höherem Stand\", meaning upper class people.",
+    "time": "2026-07-15 00:03:12",
+    "url": "https://news.ycombinator.com/item?id=48908905"
+  },
+  {
+    "author": "embedding-shape",
+    "content": "Are you one of them? The other side of the issue is \"raising power costs, straining water supplies and burdening local communities\" according to the article. I guess the crux is figuring out who would suffer the most, data center expanders/builders, or the local community? If the latter, then this move seems right from my point of view, but I'm also not building/managing data centers.I think it's reasonable to pump the brakes for a year (which is what they've done) and then see where things are in a year, even when there is just a risk to the local community. Worst case scenario, those businesses and data centers end up one year behind schedule, compared to the downsides, that seems acceptable to me.",
+    "time": "2026-07-15 00:02:54",
+    "url": "https://news.ycombinator.com/item?id=48908904"
+  },
+  {
+    "author": "EA-3167",
+    "content": "You’re clearly ignoring the context of “new and rapidly built” and are instead using the metric of all data centers in existence.You’re technically correct, but missing the point and imo arguing more or less with yourself only.",
+    "time": "2026-07-15 00:02:53",
+    "url": "https://news.ycombinator.com/item?id=48908903"
+  },
+  {
+    "author": "jermaustin1",
+    "content": "> many books are pretty low quality.Even low-quality books have words people might not know. I often find people who don't read books (physical or eBook) have a much lower vocabulary, and they typically don't value vocabulary, which as an avid reader, I find weird, but I guess to each their own.",
+    "time": "2026-07-15 00:02:49",
+    "url": "https://news.ycombinator.com/item?id=48908902"
+  },
+  {
+    "author": "Sindisil",
+    "content": "I'm not personally, since I don't use GenAI at all.Especially given the comments I see here and on other tech and programming forums, I hate the direction things are going.I still have some hope this will all fade, but the damage done will be worse the longer it goes on, I think.",
+    "time": "2026-07-15 00:02:46",
+    "url": "https://news.ycombinator.com/item?id=48908901"
+  },
+  {
+    "author": "eudamoniac",
+    "content": "Goomba fallacy",
+    "time": "2026-07-15 00:02:42",
+    "url": "https://news.ycombinator.com/item?id=48908900"
+  },
+  {
+    "author": "nDRDY",
+    "content": "regexes > Claude. Even Anthropic knows this.",
+    "time": "2026-07-15 00:02:38",
+    "url": "https://news.ycombinator.com/item?id=48908898"
+  },
+  {
+    "author": "lompad",
+    "content": "There won't be any kind of international framework, because by now countries have learned that the US' word is pretty much worthless, similar to Russia's. They now know from experience, US-ratified treaties will only be honored if they feel like it on a particular day. If it's inconvenient, it will simply be ignored.You'd have major protests in most large economies if they deliberately put themselves under the boot again. Even in \"friendly\" countries the US is disliked enough to be effectively considered a hostile country. E.g. in Germany, there is large public support to finally get the US bases closed and the soldiers removed.Lots of things changed in the last years. And international major treaties being widely ratified just because the US asks for it is no longer a thing, at all.A country that threatens to annex parts of your territory is not a friend, full stop.",
+    "time": "2026-07-15 00:02:36",
+    "url": "https://news.ycombinator.com/item?id=48908897"
+  },
+  {
+    "author": "preetham_rangu",
+    "content": "This reminds me how much weight a great opening sentence carries. Some of them are memorable decades later because they establish the tone immediately",
+    "time": "2026-07-15 00:02:34",
+    "url": "https://news.ycombinator.com/item?id=48908896"
+  },
+  {
+    "author": "staticshock",
+    "content": "Low-tech users don't give a damn if something has the guts of an \"app\" or not, they care about having a thing on the home screen they can click.Businesses have the incentive to give their users that low friction experience (at the point of need) using already familiar rails (i.e. \"install app from app store\").The makers of both iOS and Android treat the ability to \"bookmark\" a web URL onto your home screen as a power user feature that requires navigating through complex, technical-sounding menus. Does it have to be like that? Of course not. They just have a business interest in pushing users away from the open web and towards their walled gardens.--Mind you, I'm not saying, \"advertising doesn't play a role in this\". A clump of well aligned motivations is obviously going to be more powerful than a single isolated motivation. But let's not forget that apps built for non-technical users, which—I cannot stress this enough—IS MOST USERS, benefit greatly from lowest common denominator solutions where they never feel like they have to learn anything to get going.",
+    "time": "2026-07-15 00:02:34",
+    "url": "https://news.ycombinator.com/item?id=48908895"
+  },
+  {
+    "author": "bryanrasmussen",
+    "content": "a commodity is something of low value unless in a large aggregate.",
+    "time": "2026-07-15 00:02:33",
+    "url": "https://news.ycombinator.com/item?id=48908894"
+  },
+  {
+    "author": "kxyvr",
+    "content": "There's a wonderful exchange in the movie Interstellar that speaks to this:    Cooper: You're ruling my son out for college now? The kid's fifteen.\n    Principal: Tom's score simply isn't high enough.\n    Cooper: What's your waistline? 32? With, what, a 33 inseam?\n    Principal: I'm not sure I see what you're getting at.\n    Cooper: You're telling me it takes two numbers to measure your own ass but only one to measure my son's future?\n\nThe point being is that a person, and their future, should not be distilled into a single number like an SAT score because people are far more complex than a single number.  I would also contend that splitting them into a few numbers, such as by subject area, doesn't help either.",
+    "time": "2026-07-15 00:02:30",
+    "url": "https://news.ycombinator.com/item?id=48908893"
+  },
+  {
+    "author": "hasteg",
+    "content": "Using AI to actually learn is indeed very helpful I've found... I just don't think most people use it for that. I recently wanted to build and train my own (albeit, small and simple 10M param model) and used AI extensively to explain concepts for me, explain lines of code, and generate in depth visuals I can use to get a visual intuitive understanding of what is happening under the hood. I think people who have a natural curiosity to understand the why and how of things benefit immensely from it, but I do admit it is very easy to just offload all thinking to it instead of asking it why something is happening. I could have just asked it to implement the entire model using PyTorch and just ran the CLI command to begin training on some auto-generated dataset, but intentionally struggled through it. Actually learning from it requires intentionality for sure.",
+    "time": "2026-07-15 00:02:23",
+    "url": "https://news.ycombinator.com/item?id=48908892"
+  },
+  {
+    "author": "knocte",
+    "content": "Am I the only one thinking this tweet is just a word salad with a lot of sauces and condiments?",
+    "time": "2026-07-15 00:02:22",
+    "url": "https://news.ycombinator.com/item?id=48908891"
+  },
+  {
+    "author": "pepperoni_pizza",
+    "content": "In Germany only.",
+    "time": "2026-07-15 00:02:20",
+    "url": "https://news.ycombinator.com/item?id=48908890"
+  },
+  {
+    "author": "oasisbob",
+    "content": "> The Zeppelin bend is exceptionally good and was invented in the 60s.I'm not so sure about that. The history of the Zeppelin bend is incredibly contentious and apocryphal.",
+    "time": "2026-07-15 00:02:12",
+    "url": "https://news.ycombinator.com/item?id=48908889"
+  },
+  {
+    "author": "SecretDreams",
+    "content": "Yes",
+    "time": "2026-07-15 00:02:05",
+    "url": "https://news.ycombinator.com/item?id=48908888"
+  },
+  {
+    "author": "nickphx",
+    "content": "Who is \"we\"? Is there a mouse in your pocket?",
+    "time": "2026-07-15 00:02:02",
+    "url": "https://news.ycombinator.com/item?id=48908887"
+  },
+  {
+    "author": "inigyou",
+    "content": "The \"dialing in your tone\" you're talking about is precisely context collapse.",
+    "time": "2026-07-15 00:01:58",
+    "url": "https://news.ycombinator.com/item?id=48908885"
+  },
+  {
+    "author": "allthetime",
+    "content": "I love AI assisted learning and code generation - absolutely despise AI “art” though - image, music, written word, video. If AI was just being used to get shit done efficiently, what a dream that would be, instead we are generating infinite mountains of useless bytes to suck people’s brains out in TikTok feeds and annihilate access to original thoughts in a Google search.",
+    "time": "2026-07-15 00:01:56",
+    "url": "https://news.ycombinator.com/item?id=48908882"
+  },
+  {
+    "author": "bonzini",
+    "content": "I interpreted \"I squashed them\" as \"I used git rebase -i to squash the oopses and fixes\". If that's not what the user does, and rather squashes the PRs, then indeed I would be disagreeing with him.",
+    "time": "2026-07-15 00:01:53",
+    "url": "https://news.ycombinator.com/item?id=48908881"
+  },
+  {
+    "author": "ninju",
+    "content": "Kudos to the scientists everywhere that continue to explore the mysteries of nature",
+    "time": "2026-07-15 00:01:46",
+    "url": "https://news.ycombinator.com/item?id=48908880"
+  },
+  {
+    "author": "Glandalf",
+    "content": "The old torpedo executive trick, works great.",
+    "time": "2026-07-15 00:01:42",
+    "url": "https://news.ycombinator.com/item?id=48908879"
+  },
+  {
+    "author": "abirch",
+    "content": "Have you ever read Kurt Vonnegut's Timequake? I think it's very applicable to the average human experience.",
+    "time": "2026-07-15 00:01:42",
+    "url": "https://news.ycombinator.com/item?id=48908878"
+  },
+  {
+    "author": "arjie",
+    "content": "Yeah but his users are hiring him to set up their killing machines so that they’ll do it better. So that makes him highly aligned with users.Besides, the SaaSification of these things is expected. When you run a model, the reasoning traces are an internal implementation detail of the program that then results in certain user-visible output. It can be used to distill etc and most users don’t care about it.It’s not some novel thing that internal implementation detail of software is a trade secret.",
+    "time": "2026-07-15 00:01:41",
+    "url": "https://news.ycombinator.com/item?id=48908877"
+  },
+  {
+    "author": "njaremko",
+    "content": "That's fair, we don't support the functions tied to custom DLL loading xDTo be more precise, we support the entire \"modern\" function library in excel, that can be implemented without dependencies on Microsoft products/services. So if it can run locally, and isn't platform dependent, we run it. We, for example, support https://support.microsoft.com/en-us/excel/functions/filterxm... , so in some ways, we support more of excel than excel on non-windows platforms :PWe also support what-if scenarios, arrays, spills, cycles, all the non-cloud / non-DLL excel functions, data tables, conditional formatting, charts (though we don't allow creating / editing at the moment, that's coming very soon, there's a lot of configuration surface in those things, and we want the experience to be really good), etc. If you haven't tried it, maybe take it for a spin, I think you'll be pleasantly surprised with how much functionality we have.Our biggest deficiency right now (in my opinion) is pivot tables, we don't let you create / edit / recalc them (though you can still build formulas on them). Our engine supports them, but we're still doing a bunch of testing on it to make sure it's rock solid before we turn them on for people.",
+    "time": "2026-07-15 00:01:41",
+    "url": "https://news.ycombinator.com/item?id=48908876"
+  },
+  {
+    "author": "wonderwonder",
+    "content": "Thats obviously fine to do but it is very much going to have consequences for some kids. My kids spend hours a week playing roblox with their IRL friends. 10 - 15 kids on a group call on speaker phone all logged into the same code laughing and yelling for a couple hours a night. If I was to suddenly tell them that they can't play those games with their friends it would have very real effects on their social life. My kids spend a ton of time outside with friends but to ignore that they also spend time gaming with them is not an option.",
+    "time": "2026-07-15 00:01:38",
+    "url": "https://news.ycombinator.com/item?id=48908875"
+  },
+  {
+    "author": "vunderba",
+    "content": "Nice job. I'm starting to think we need an old-school webring for all the HN clock enthusiasts. :)The clock at:\nhttps://clocks.dev/clock/lock-screenis kind of similar to one of my clocks: the Filling Digit clock, which fills with water from the bottom up to represent the seconds in a minute:https://clocks.specr.net/filling-digits",
+    "time": "2026-07-15 00:01:07",
+    "url": "https://news.ycombinator.com/item?id=48908873"
+  },
+  {
+    "author": "Telemakhos",
+    "content": "It's pretty common to read \"attack surface\" in security.",
+    "time": "2026-07-15 00:00:50",
+    "url": "https://news.ycombinator.com/item?id=48908872"
+  },
+  {
+    "author": "nextaccountic",
+    "content": "Is it really more efficient? Any token becomes huge in latent space.",
+    "time": "2026-07-15 00:00:50",
+    "url": "https://news.ycombinator.com/item?id=48908871"
+  },
+  {
+    "author": "pixl97",
+    "content": ">It’s about your relationship to those things.The year 2000 problem is a good example of this. The year 2000 problem was not a problem. Not because it wasn't a problem, but because a shitload of people did  a lot of work to make sure it wasn't a problem. If we didn't have news saying 'oh no, this is a problem' before Jan 1 2000, would it have been taken so seriously?In February 2021 Texas was so incredibly close to losing the grid that it should strike terror into the hearts of anyone that lives there (see Practical Engineering episode on black starts). Simply put this would have been a massive humanitarian disaster in the 3rd largest state in the US of a size the US has not seen in the modern era. Thousands would have died from the extreme cold that was occuring. Thousands more from a lack of medicine. Fuel would have been trapped in the ground, and ran out quickly anyway. The loss of refining capabilities on the coast would have crippled the entire US. Because of the stupid design of the Texas grid it would have taken weeks or months to get everything back online.The modern world has become very fragile due to long supply lines of necessary supplies. Covid did a good job of showing some of these weaknesses. I don't think the \"did bad thing happen or not\" is the way we should be looking at this. It's \"How can we reduced the impact of bad things happening\". And we're doing a terrible fucking job at it by consolidating companies and industries even further.Maybe we should actually be worried about a billion+ death event in the near future because of our stupid decisions at a global scale. Maybe we should turn that fear into doing something into preventing it.",
+    "time": "2026-07-15 00:00:44",
+    "url": "https://news.ycombinator.com/item?id=48908870"
+  },
+  {
+    "author": "trencedamp",
+    "content": "I just want to point out I think the project is still cool, if maybe inefficient. I love the idea of a clock that can do what a smart watch can do.",
+    "time": "2026-07-15 00:00:39",
+    "url": "https://news.ycombinator.com/item?id=48908868"
+  },
+  {
+    "author": "berkes",
+    "content": "> Down to the manufacturer of the whole product you're buying.In case of an app, what is the \"product\" you are buying? Because according to Apple, they add a lot of \"value\" by ensuring the software is safe, performant, etc etc. Am I not buying \"a safe, checked app\"? Or am I buying an app and then separately pay Apple for an added service of \"checking the app for safety\" etc etc. I'd very much presume the first.But if its separate, \"an app\" can be rather ambigous. For a one-time-purchase game, its clear. But many apps are really a service or even more that happen to have \"an app\" as one of the ways to interact with the service: Netflix, Uber, protonmail, Vinted (or ebay), etc etc: the app isn't the thing I buy. It's a wrapper around a service. Or even just one of the portals through which I can buy stuff. Point being: It's not simple, so your answers don't fit the analogy of \"wallmart\".",
+    "time": "2026-07-15 00:00:29",
+    "url": "https://news.ycombinator.com/item?id=48908866"
+  }
+]

@@ -1,0 +1,602 @@
+[
+  {
+    "author": "passy",
+    "content": "Why Markdown and not RST like the rest of the docs?",
+    "time": "2012-04-28T09:56:23Z",
+    "url": "https://github.com/django/django/pull/3#issuecomment-5395752"
+  },
+  {
+    "author": "jvc26",
+    "content": "Unlike RST, Github renders READMEs formatted using Markdown, which makes them look cleaner when visiting the front page of the Django repository on GH. Clearly, it doesn't make a difference to viewing the front page in any form other than through the GH web interface, so it may reasonably be considered unnecessary, especially given the rest of the docs being formatted in RST. \n\nAs the front README is the front-facing text file in the respository, rendered Markdown looks a bit more readable and clean via GH - may be personal preference, so feel free to discard if considered superfluous!",
+    "time": "2012-04-28T10:03:08Z",
+    "url": "https://github.com/django/django/pull/3#issuecomment-5395782"
+  },
+  {
+    "author": "passy",
+    "content": "From my phone, so please excuse errors. RST is rendered as well. All you\nneed is the .rst extension. I don't think there is any difference in\nappearance.\nOn Apr 28, 2012 12:03 PM, \"James Clemence\" <\nreply@reply.github.com>\nwrote:\n\n> Unlike RST, Github renders READMEs formatted using Markdown, which makes\n> them look cleaner when visiting the front page of the Django repository on\n> GH. Clearly, it doesn't make a difference to viewing the front page in any\n> form other than through the GH web interface, so it may reasonably be\n> considered unnecessary, especially given the rest of the docs being\n> formatted in RST.\n> \n> As the front README is the front-facing text file in the respository,\n> rendered Markdown looks a bit more readable and clean via GH - may be\n> personal preference, so feel free to discard if considered superfluous!\n> \n> ---\n> \n> Reply to this email directly or view it on GitHub:\n> https://github.com/django/django/pull/3#issuecomment-5395782",
+    "time": "2012-04-28T10:11:16Z",
+    "url": "https://github.com/django/django/pull/3#issuecomment-5395829"
+  },
+  {
+    "author": "jvc26",
+    "content": "Aha - didn't know that! Thanks!",
+    "time": "2012-04-28T10:14:15Z",
+    "url": "https://github.com/django/django/pull/3#issuecomment-5395850"
+  },
+  {
+    "author": "niwinz",
+    "content": "This a repeated pull request - https://github.com/django/django/pull/3\nI think reStructuredText is preferable.",
+    "time": "2012-04-28T11:09:00Z",
+    "url": "https://github.com/django/django/pull/5#issuecomment-5396129"
+  },
+  {
+    "author": "remi",
+    "content": "Ah damnit, I didn’t look through _closed_ pull requests :) Thanks!",
+    "time": "2012-04-28T11:25:46Z",
+    "url": "https://github.com/django/django/pull/5#issuecomment-5396198"
+  },
+  {
+    "author": "sindresorhus",
+    "content": "See #3 and #6",
+    "time": "2012-04-28T14:52:37Z",
+    "url": "https://github.com/django/django/pull/7#issuecomment-5397297"
+  },
+  {
+    "author": "domenkozar",
+    "content": "Github renders RST aswell, just name it README.rst",
+    "time": "2012-04-28T15:45:04Z",
+    "url": "https://github.com/django/django/pull/3#issuecomment-5397666"
+  },
+  {
+    "author": "aaugustin",
+    "content": "Please be aware that pull requests won't be merged without a corresponding ticket in Trac.",
+    "time": "2012-04-28T17:07:55Z",
+    "url": "https://github.com/django/django/pull/2#issuecomment-5398291"
+  },
+  {
+    "author": "aaugustin",
+    "content": "Please be aware that pull requests won't be merged without a corresponding ticket in Trac.",
+    "time": "2012-04-28T17:08:32Z",
+    "url": "https://github.com/django/django/pull/3#issuecomment-5398297"
+  },
+  {
+    "author": "aaugustin",
+    "content": "Please be aware that pull requests won't be merged without a corresponding ticket in Trac.",
+    "time": "2012-04-28T17:09:03Z",
+    "url": "https://github.com/django/django/pull/6#issuecomment-5398305"
+  },
+  {
+    "author": "aaugustin",
+    "content": "Please be aware that pull requests won't be merged without a corresponding ticket in Trac.",
+    "time": "2012-04-28T17:09:15Z",
+    "url": "https://github.com/django/django/pull/7#issuecomment-5398307"
+  },
+  {
+    "author": "aaugustin",
+    "content": "Please be aware that pull requests won't be merged without a corresponding ticket in Trac (specifically, we need an excellent reason to add yet another setting).",
+    "time": "2012-04-28T17:24:17Z",
+    "url": "https://github.com/django/django/pull/8#issuecomment-5398452"
+  },
+  {
+    "author": "davehughes",
+    "content": "Here's a Trac ticket for it:\nhttps://code.djangoproject.com/ticket/18229",
+    "time": "2012-04-28T17:38:33Z",
+    "url": "https://github.com/django/django/pull/8#issuecomment-5398581"
+  },
+  {
+    "author": "aaugustin",
+    "content": "Thanks :) Sorry, we still need to figure out some bits of our ticket management processes after the move to GitHub.",
+    "time": "2012-04-28T17:44:56Z",
+    "url": "https://github.com/django/django/pull/8#issuecomment-5398623"
+  },
+  {
+    "author": "t0m",
+    "content": "trac ticket: https://code.djangoproject.com/ticket/18230",
+    "time": "2012-04-28T17:50:03Z",
+    "url": "https://github.com/django/django/pull/9#issuecomment-5398678"
+  },
+  {
+    "author": "carljm",
+    "content": "Closing this pull request in favor of #6; there's no reason to convert the README to Markdown when github is just as capable of nicely rendering a README.rst, provided we change the file extension, and all the rest of Django's documentation is in reST.",
+    "time": "2012-04-28T18:10:35Z",
+    "url": "https://github.com/django/django/pull/7#issuecomment-5398824"
+  },
+  {
+    "author": "adrianholovaty",
+    "content": "Thanks, guys. I've just renamed README to README.rst so that GitHub formats it in a nicer way. Looks like there's still some formatting weirdness happening, which we can take care of.",
+    "time": "2012-04-28T18:18:04Z",
+    "url": "https://github.com/django/django/pull/3#issuecomment-5398881"
+  },
+  {
+    "author": "adrianholovaty",
+    "content": "Thanks, yuvadm. I actually did this in a separate commit before seeing your pull request.",
+    "time": "2012-04-28T18:25:03Z",
+    "url": "https://github.com/django/django/pull/6#issuecomment-5398937"
+  },
+  {
+    "author": "adrianholovaty",
+    "content": "Thanks, notcarl. If you just make one tiny formatting change to this, I'll commit it. Specifically, `.get(c,c)` should have a space after the comma.",
+    "time": "2012-04-28T18:38:23Z",
+    "url": "https://github.com/django/django/pull/2#issuecomment-5399040"
+  },
+  {
+    "author": "ghost",
+    "content": "Sure thing, glad to help.  Just made the change.\n\nOn 4/28/2012 2:38 PM, Adrian Holovaty wrote:\n\n> Thanks, notcarl. If you just make one tiny formatting change to this, I'll commit it. Specifically, `.get(c,c)` should have a space after the comma.\n> \n> ---\n> \n> Reply to this email directly or view it on GitHub:\n> https://github.com/django/django/pull/2#issuecomment-5399040",
+    "time": "2012-04-28T18:59:51Z",
+    "url": "https://github.com/django/django/pull/2#issuecomment-5399229"
+  },
+  {
+    "author": "adrianholovaty",
+    "content": "Thanks, Jason!",
+    "time": "2012-04-28T21:05:43Z",
+    "url": "https://github.com/django/django/pull/15#issuecomment-5400221"
+  },
+  {
+    "author": "adrianholovaty",
+    "content": "Thanks, Matthew!",
+    "time": "2012-04-28T21:40:14Z",
+    "url": "https://github.com/django/django/pull/14#issuecomment-5400514"
+  },
+  {
+    "author": "akaariai",
+    "content": "I will try to work on this ticket/pull request - limited time, unlimited amount of work and all that.",
+    "time": "2012-04-28T22:20:00Z",
+    "url": "https://github.com/django/django/pull/4#issuecomment-5400781"
+  },
+  {
+    "author": "akaariai",
+    "content": "I am still unsure how I should commit code to github - so here is another pull request fixing Oracle specific stuff.",
+    "time": "2012-04-29T02:59:35Z",
+    "url": "https://github.com/django/django/pull/19#issuecomment-5402213"
+  },
+  {
+    "author": "alex",
+    "content": "Do all tests still pass on Oracle?",
+    "time": "2012-04-29T03:45:23Z",
+    "url": "https://github.com/django/django/pull/19#issuecomment-5402418"
+  },
+  {
+    "author": "akaariai",
+    "content": "All tests haven't passed in a while on Oracle. I'm working on fixes...\n\nAt least one more test passes with the patch applied (test_runner tests, related to character field primary keys having null=True). I haven't done a comparison between full test suite with and without this patch as it takes a lot of time to do that. I can leave the full test suite running for the night if needed.",
+    "time": "2012-04-29T03:52:51Z",
+    "url": "https://github.com/django/django/pull/19#issuecomment-5402452"
+  },
+  {
+    "author": "alex",
+    "content": "Ok, FWIW my concern was whether this was needed so the correct INNER vs. OUTER JOINs were generated.",
+    "time": "2012-04-29T03:56:25Z",
+    "url": "https://github.com/django/django/pull/19#issuecomment-5402470"
+  },
+  {
+    "author": "akaariai",
+    "content": "Worth a test at least (if not already tested somewhere). It seems this could cause some weird behavior there. Should I close this pull request while I check this? I am not sure how long it will take to check and possibly correct errors caused by this...",
+    "time": "2012-04-29T04:02:02Z",
+    "url": "https://github.com/django/django/pull/19#issuecomment-5402498"
+  },
+  {
+    "author": "alex",
+    "content": "I think it's fine to leave the pull request open.",
+    "time": "2012-04-29T04:05:59Z",
+    "url": "https://github.com/django/django/pull/19#issuecomment-5402506"
+  },
+  {
+    "author": "adrianholovaty",
+    "content": "Thanks, Aviral.",
+    "time": "2012-04-29T05:22:14Z",
+    "url": "https://github.com/django/django/pull/17#issuecomment-5402776"
+  },
+  {
+    "author": "aaugustin",
+    "content": "Our quality guidelines require that patches include tests. Unfortunately, pull request #17 was merged even though it didn't include a test and it was buggy.\n\nSince the admin is currently broken in master, and since we try hard to keep trunk stable, I'll break the guidelines again and merge this pull request without adding a test -- sorry.",
+    "time": "2012-04-29T07:49:08Z",
+    "url": "https://github.com/django/django/pull/20#issuecomment-5403332"
+  },
+  {
+    "author": "aviraldg",
+    "content": "@aaugustin I'm really sorry about that; I didn't notice it ('$') there... :facepalm:",
+    "time": "2012-04-29T08:09:10Z",
+    "url": "https://github.com/django/django/pull/20#issuecomment-5403392"
+  },
+  {
+    "author": "aaugustin",
+    "content": "@aviraldg Mistakes happen. It's the job of the committer to double check everything.\n\nSince we can now merge pull requests over the web (without even copying the code to our local computer), running the tests requires a bit more effort. We need to adapt our ways of working on Django and not take too many shortcuts.",
+    "time": "2012-04-29T08:18:04Z",
+    "url": "https://github.com/django/django/pull/20#issuecomment-5403426"
+  },
+  {
+    "author": "aviraldg",
+    "content": "@aaugustin I want to fix stuff though; a test for this would go in regressiontests.admin_views.tests.AdminViewBasicTest, right?",
+    "time": "2012-04-29T08:47:40Z",
+    "url": "https://github.com/django/django/pull/20#issuecomment-5403550"
+  },
+  {
+    "author": "aaugustin",
+    "content": "Yes, this is a reasonable location. I suppose you'd have to log an admin user in, then change his password to something unusable, and then test that the response doesn't contain the \"Change password\".",
+    "time": "2012-04-29T10:35:57Z",
+    "url": "https://github.com/django/django/pull/20#issuecomment-5404084"
+  },
+  {
+    "author": "akaariai",
+    "content": "I have investigated the queryset usage of field.null issue a little, and it seems clear that the change could result in some queries breaking when using Oracle. It is a bit scary to use Oracle's view of if the field is nullable when constructing the query because a later .using() clause could then lead to problems.\n\nLuckily it seems that both of the field.null uses in sql/query.py will work correctly if field.null is \"guessed\" to true even if it is not true for the backend. So, I am going to update the patch so that sql/query.py will treat fields where (empty strings are allowed and connection is Oracle) as nullable. To me it seems in the worst case this generates slightly less performant queries when a query is generated using Oracle, but executed using some other backend - in other words, we really don't need to care about this issue too much...\n\nI ran the full test suite during the night, before there were 3 failures, with patch only two.",
+    "time": "2012-04-29T10:43:54Z",
+    "url": "https://github.com/django/django/pull/19#issuecomment-5404127"
+  },
+  {
+    "author": "akaariai",
+    "content": "I pushed the patch manually by git push - no need for this pull request any more.",
+    "time": "2012-04-29T13:37:49Z",
+    "url": "https://github.com/django/django/pull/21#issuecomment-5405019"
+  },
+  {
+    "author": "akaariai",
+    "content": "I added some tests to check that character fields are handled correctly in query.py. The field.null handling is done using is_nullable(field). It has to use the DEFAULT_DB_ALIAS when deciding if the field should be treated as nullable as the sql.QuerySet doesn't know which connection is used. The field.null handling is thus identical to pre-patch situation. That is, slightly broken in weird corner cases.",
+    "time": "2012-04-29T15:36:21Z",
+    "url": "https://github.com/django/django/pull/19#issuecomment-5405820"
+  },
+  {
+    "author": "alex",
+    "content": "Ok now I remember this, unfortunately your analysis exactly matches what mine was.  That is: this decision should be made later, but that's a ton of work.  Patch LGTM feel free to commit!",
+    "time": "2012-04-29T15:37:53Z",
+    "url": "https://github.com/django/django/pull/19#issuecomment-5405827"
+  },
+  {
+    "author": "akaariai",
+    "content": "I pushed this manually -- closing.",
+    "time": "2012-04-29T16:40:53Z",
+    "url": "https://github.com/django/django/pull/19#issuecomment-5406397"
+  },
+  {
+    "author": "adrianholovaty",
+    "content": "I'm closing this particular pull request, as Dave and I have discussed on Trac that a different approach would be better.",
+    "time": "2012-04-29T18:49:51Z",
+    "url": "https://github.com/django/django/pull/8#issuecomment-5407498"
+  },
+  {
+    "author": "gabrielfalcao",
+    "content": "Great work with the individual commit with tests !\n:+1:",
+    "time": "2012-04-30T02:25:13Z",
+    "url": "https://github.com/django/django/pull/18#issuecomment-5410985"
+  },
+  {
+    "author": "alex",
+    "content": "This could use a test, and probably a note in the documentation.",
+    "time": "2012-04-30T04:04:19Z",
+    "url": "https://github.com/django/django/pull/11#issuecomment-5411519"
+  },
+  {
+    "author": "pablorecio",
+    "content": "Thanks for the tip, I'll try to add something more.",
+    "time": "2012-04-30T07:57:57Z",
+    "url": "https://github.com/django/django/pull/11#issuecomment-5413216"
+  },
+  {
+    "author": "akaariai",
+    "content": "I am closing this as pull #25 (make get_indexes() consistent across all backends) has this pull content included.",
+    "time": "2012-04-30T11:44:52Z",
+    "url": "https://github.com/django/django/pull/23#issuecomment-5415780"
+  },
+  {
+    "author": "alex",
+    "content": "Besides that one tiny comment LGTM, feel free to merge.",
+    "time": "2012-04-30T21:12:25Z",
+    "url": "https://github.com/django/django/pull/29#issuecomment-5427829"
+  },
+  {
+    "author": "alex",
+    "content": "This isn't a very useful warning IMO, it doesn't give the user any idea of how many sessions are a lot, or what they should do under those circumstances.",
+    "time": "2012-05-01T00:05:18Z",
+    "url": "https://github.com/django/django/pull/30#issuecomment-5430903"
+  },
+  {
+    "author": "adrianholovaty",
+    "content": "Thanks, and congrats on joining the AUTHORS file. :-)",
+    "time": "2012-05-01T04:03:29Z",
+    "url": "https://github.com/django/django/pull/31#issuecomment-5433299"
+  },
+  {
+    "author": "adrianholovaty",
+    "content": "Yeah, what Alex said. I think it's a good idea to add this warning, but we should add a little more detail about how many sessions constitutes \"a lot\" (even a ballpark figure). Plus, what should they do if they have a lot? Delete them partially somehow?",
+    "time": "2012-05-01T04:05:08Z",
+    "url": "https://github.com/django/django/pull/30#issuecomment-5433313"
+  },
+  {
+    "author": "adrianholovaty",
+    "content": "(I'm closing this for the sake of managing pull requests. Feel free to reopen if you rewrite.)",
+    "time": "2012-05-01T04:05:33Z",
+    "url": "https://github.com/django/django/pull/30#issuecomment-5433320"
+  },
+  {
+    "author": "adrianholovaty",
+    "content": "Hey, this is looking good. I have one question, though -- should the preventDefault calls perhaps be at the _start_ of the event handler instead of the end? That way, if there's a runtime error in the handler, the link won't get followed (even though its href is \"#\").\n\nSee the Stack Overflow answer by Jeff Poulton here for a better explanation: http://stackoverflow.com/questions/1357118/event-preventdefault-vs-return-false\n\nWorth changing?",
+    "time": "2012-05-01T04:09:17Z",
+    "url": "https://github.com/django/django/pull/24#issuecomment-5433346"
+  },
+  {
+    "author": "adrianholovaty",
+    "content": "Thanks for your contribution, Lee, and welcome to AUTHORS!",
+    "time": "2012-05-01T04:10:14Z",
+    "url": "https://github.com/django/django/pull/27#issuecomment-5433352"
+  },
+  {
+    "author": "akaariai",
+    "content": "Pulled this in manually -- closing.\n(I wonder if creating a pull request and then pulling in the commit manually is a good idea. I use this as a review tool, and IMHO this works well, maybe I should just use the merge button?)",
+    "time": "2012-05-01T05:43:23Z",
+    "url": "https://github.com/django/django/pull/29#issuecomment-5434033"
+  },
+  {
+    "author": "akaariai",
+    "content": "A couple of comments (apart of the trivial WS error).\n- Is a new file needed for this: the function is used only in the views.py so maybe it should stay there.\n- I am not sure if we actually do want this - I don't know the code here too well. If that function is something that should stay strictly internal, then splitting it out for reuse isn't wise...\n- Nitpick: I think we are going to aim for at maximum 50 char summary lines in the commit message. Not that it is enforced at all currently, and I don't know how strong the consensus is on this.\n\nSo, I am not going to merge this. Somebody with more knowledge should check if that function should be reusable.",
+    "time": "2012-05-01T06:50:20Z",
+    "url": "https://github.com/django/django/pull/12#issuecomment-5434503"
+  },
+  {
+    "author": "akaariai",
+    "content": "I sent you a pull request for some updates into your patch, nothing big. I hope you can squash my update and your patch to one commit and update your branch to current Django head.\n\nIf you wish I can also do this myself by closing this pull request and opening another one from my repository.\n\nTo me it seems this feature is close to commit-ready. I think this one is big enough to require a review in Trac.",
+    "time": "2012-05-01T11:43:08Z",
+    "url": "https://github.com/django/django/pull/4#issuecomment-5437214"
+  },
+  {
+    "author": "niwinz",
+    "content": "It seems right.",
+    "time": "2012-05-01T11:46:33Z",
+    "url": "https://github.com/django/django/pull/4#issuecomment-5437251"
+  },
+  {
+    "author": "akaariai",
+    "content": "There is still the problem that you need to update your branch to current django/django head. And I would hope you could form a single patch/commit from the above.\n\nMaybe the easiest way forward is to create a patch to Trac, then we could close this pull request and get a review for the patch in Trac, then again a new pull request and hopefully finally merged to django head.\n\nI am not sure what is the best way forward, this git stuff is new to me, too...",
+    "time": "2012-05-01T11:51:07Z",
+    "url": "https://github.com/django/django/pull/4#issuecomment-5437292"
+  },
+  {
+    "author": "niwinz",
+    "content": "No problem, I create the patch and I will go to trac, and I will open another pull request with a single commit.\n\n;)",
+    "time": "2012-05-01T11:53:36Z",
+    "url": "https://github.com/django/django/pull/4#issuecomment-5437313"
+  },
+  {
+    "author": "marcneuwirth",
+    "content": "Good idea",
+    "time": "2012-05-01T14:59:19Z",
+    "url": "https://github.com/django/django/pull/24#issuecomment-5440247"
+  },
+  {
+    "author": "alex",
+    "content": "LGTM",
+    "time": "2012-05-01T15:47:59Z",
+    "url": "https://github.com/django/django/pull/32#issuecomment-5441295"
+  },
+  {
+    "author": "tvaughan",
+    "content": "I'm happy to adjust the whitespace (per PEP 8 I assume), move this into another file (please tell me where), and shorten the commit title. But what other way would you suggest someone come up with a new password reset view that, for example, uses flash-like messages or is a single-page app with a JSON API without having to worry about the details of how to reset the password? How is this any different than say \"auth_logout\"?",
+    "time": "2012-05-01T16:41:06Z",
+    "url": "https://github.com/django/django/pull/12#issuecomment-5442409"
+  },
+  {
+    "author": "alex",
+    "content": "Is there any particular reason to change from **cmp** to **lt** here?",
+    "time": "2012-05-02T21:42:23Z",
+    "url": "https://github.com/django/django/pull/38#issuecomment-5473218"
+  },
+  {
+    "author": "charettes",
+    "content": "@alex please see [#17851](https://code.djangoproject.com/ticket/17851).",
+    "time": "2012-05-02T21:45:36Z",
+    "url": "https://github.com/django/django/pull/38#issuecomment-5473282"
+  },
+  {
+    "author": "alex",
+    "content": "Ok, looks fine now that it has the total_ordering decorator.",
+    "time": "2012-05-02T22:04:21Z",
+    "url": "https://github.com/django/django/pull/38#issuecomment-5473709"
+  },
+  {
+    "author": "alex",
+    "content": "A thought that just popped into my head: what's the interaction between this and `defer()`/`only()`.  If I use one of those should the save automatically only save fields that I fetched?",
+    "time": "2012-05-03T15:59:03Z",
+    "url": "https://github.com/django/django/pull/41#issuecomment-5491034"
+  },
+  {
+    "author": "techtonik",
+    "content": "Please, backport.",
+    "time": "2012-05-03T18:55:23Z",
+    "url": "https://github.com/django/django/pull/43#issuecomment-5495315"
+  },
+  {
+    "author": "claudep",
+    "content": "Thanks, committed in https://github.com/django/django/commit/11a5355517487eab56c34d92b45d7d67fde6dbd3",
+    "time": "2012-05-03T19:33:06Z",
+    "url": "https://github.com/django/django/pull/44#issuecomment-5496292"
+  },
+  {
+    "author": "niwinz",
+    "content": "No, first get all the fields that have deferred and then save everything.\n\nExample:\n\n```\n>>> a = User.objects.defer(\"username\").get(pk=1)\n>>> a.save()\n```\n\nThis generates the following queries:\n\n```\n(0.000) SELECT \"auth_user\".\"id\", \"auth_user\".\"first_name\", \"auth_user\".\"last_name\", \"auth_user\".\"email\", \"auth_user\".\"password\", \"auth_user\".\"is_staff\", \"auth_user\".\"is_active\", \"auth_user\".\"is_superuser\", \"auth_user\".\"last_login\", \"auth_user\".\"date_joined\" FROM \"auth_user\" WHERE \"auth_user\".\"id\" = 1 ; args=(1,)\n(0.000) SELECT (1) AS \"a\" FROM \"auth_user\" WHERE \"auth_user\".\"id\" = 1  LIMIT 1; args=(1,)\n(0.000) SELECT \"auth_user\".\"id\", \"auth_user\".\"username\" FROM \"auth_user\" WHERE \"auth_user\".\"id\" = 1 ; args=(1,)\n(0.000) UPDATE \"auth_user\" SET \"username\" = andrei, \"first_name\" = Andrei, \"last_name\" = Antoukh, \"email\" = niwi@niwi.be ....\n```",
+    "time": "2012-05-03T20:34:52Z",
+    "url": "https://github.com/django/django/pull/41#issuecomment-5497689"
+  },
+  {
+    "author": "pahko",
+    "content": "Now Fixed @ramiro thanks.",
+    "time": "2012-05-04T02:51:29Z",
+    "url": "https://github.com/django/django/pull/42#issuecomment-5503318"
+  },
+  {
+    "author": "ramiro",
+    "content": "It would be nice if the `configured` var is properly marked up with the appropiate Sphinx in a way similar to `configure(default_settings, **settings)` in the same .txt file. This will allow it to be listed in module/symbols indexes and be cross-referenciable.",
+    "time": "2012-05-04T11:05:38Z",
+    "url": "https://github.com/django/django/pull/43#issuecomment-5508247"
+  },
+  {
+    "author": "pelme",
+    "content": "@ramiro Thanks for the feedback. I have updated the documentation to be more explicit about the change, and also added a note to the release notes.",
+    "time": "2012-05-05T13:31:40Z",
+    "url": "https://github.com/django/django/pull/45#issuecomment-5527078"
+  },
+  {
+    "author": "adrianholovaty",
+    "content": "There's a coding style issue here. There should be no space before or after the equals sign in \"DEBUG=True\".",
+    "time": "2012-05-05T23:17:13Z",
+    "url": "https://github.com/django/django/pull/43#issuecomment-5531314"
+  },
+  {
+    "author": "alex",
+    "content": "This needs a test.",
+    "time": "2012-05-06T14:54:01Z",
+    "url": "https://github.com/django/django/pull/47#issuecomment-5536264"
+  },
+  {
+    "author": "renatogp",
+    "content": "@alex,\nis this test ok?",
+    "time": "2012-05-06T16:59:42Z",
+    "url": "https://github.com/django/django/pull/47#issuecomment-5537222"
+  },
+  {
+    "author": "tvaughan",
+    "content": "Provided this is now acceptable, I could rebase this into a single commit. For the purpose of discussing this pull request, I chose to keep the history as-is. Although I did rebase on top of a current master branch to ensure a clean merge.",
+    "time": "2012-05-07T00:52:07Z",
+    "url": "https://github.com/django/django/pull/12#issuecomment-5542356"
+  },
+  {
+    "author": "akaariai",
+    "content": "Merged manually in commit 5cbfb48b92cb26a335f9c8c0f79d3390290103e2",
+    "time": "2012-05-07T17:12:29Z",
+    "url": "https://github.com/django/django/pull/38#issuecomment-5555139"
+  },
+  {
+    "author": "akaariai",
+    "content": "The idea is that .only()/.defer() interaction will be handled later on. No need to handle it in this patch yet, but definitely should be done before 1.5.",
+    "time": "2012-05-07T17:16:21Z",
+    "url": "https://github.com/django/django/pull/41#issuecomment-5555226"
+  },
+  {
+    "author": "techtonik",
+    "content": "Fixed this from web interface, but didn't run the build.",
+    "time": "2012-05-07T22:51:48Z",
+    "url": "https://github.com/django/django/pull/43#issuecomment-5562949"
+  },
+  {
+    "author": "alex",
+    "content": "Seems like a good idea regardless of threadsafety, now the dict won't be partially populated if an exception occurs.",
+    "time": "2012-05-08T15:37:21Z",
+    "url": "https://github.com/django/django/pull/50#issuecomment-5577654"
+  },
+  {
+    "author": "duilio",
+    "content": "indeed that's the real reason, thanks",
+    "time": "2012-05-08T15:40:49Z",
+    "url": "https://github.com/django/django/pull/50#issuecomment-5577748"
+  },
+  {
+    "author": "alex",
+    "content": "Is there a reason that this was done by modifying the core parser, rather than as a tag which reinterprets the tokens?",
+    "time": "2012-05-09T04:32:39Z",
+    "url": "https://github.com/django/django/pull/51#issuecomment-5592608"
+  },
+  {
+    "author": "ogier",
+    "content": "@alex Template tag tokens strip whitespace, so you need support all the way up to the tokenizer to do verbatim properly.",
+    "time": "2012-05-09T06:37:58Z",
+    "url": "https://github.com/django/django/pull/51#issuecomment-5593765"
+  },
+  {
+    "author": "lqc",
+    "content": "I don't think this is a good idea. The function as you propose it is very view specific, so if I wanted to make my own password_reset view that doesn't use base36 encoded pk in the URL I can't use it. IMHO, a better approach would be to make this a class-based view with proper hook methods. \n\nNot sure what is the current status on auth2, but maybe turning those views to CBV could be a part of it.",
+    "time": "2012-05-09T07:07:30Z",
+    "url": "https://github.com/django/django/pull/12#issuecomment-5594080"
+  },
+  {
+    "author": "SmileyChris",
+    "content": "Yup, that's why.",
+    "time": "2012-05-09T10:22:41Z",
+    "url": "https://github.com/django/django/pull/51#issuecomment-5596866"
+  },
+  {
+    "author": "tvaughan",
+    "content": "OK. Thanks @lqc. That makes sense. I hadn't considered that.",
+    "time": "2012-05-09T14:34:05Z",
+    "url": "https://github.com/django/django/pull/12#issuecomment-5601496"
+  },
+  {
+    "author": "akaariai",
+    "content": "Pulled to django/django manually.",
+    "time": "2012-05-09T17:34:46Z",
+    "url": "https://github.com/django/django/pull/32#issuecomment-5606221"
+  },
+  {
+    "author": "eduardocereto",
+    "content": "Note that internet explorer 8- doesn't support preventDefault. So you probably want to do this instead:\n\n```\nif (e.preventDefault) { \n    e.preventDefault(); \n} else {\n    e.returnValue = false;\n}\n```",
+    "time": "2012-05-09T21:46:18Z",
+    "url": "https://github.com/django/django/pull/24#issuecomment-5612648"
+  },
+  {
+    "author": "mlavin",
+    "content": "IE doesn't natively support `e.preventDefault` but this is will work inside a jQuery event handler because `jQuery.Event` defines `preventDefault` https://github.com/jquery/jquery/blob/1.4.2/src/event.js#L566",
+    "time": "2012-05-09T22:06:41Z",
+    "url": "https://github.com/django/django/pull/24#issuecomment-5613070"
+  },
+  {
+    "author": "alex",
+    "content": "I actually benchmarked this a while ago and was shocked to find that there didn't appear to be a difference (this would have been on CPython 2.6 or 2.7).  Have you run benchmarks specifically on Django with this method to see if there's a difference?",
+    "time": "2012-05-10T18:32:43Z",
+    "url": "https://github.com/django/django/pull/53#issuecomment-5632959"
+  },
+  {
+    "author": "alex",
+    "content": "Looks good to me, Adrian, are you good with this?",
+    "time": "2012-05-10T18:34:09Z",
+    "url": "https://github.com/django/django/pull/24#issuecomment-5633002"
+  },
+  {
+    "author": "etianen",
+    "content": "So I knocked up this benchmark.\n\nhttps://gist.github.com/2656581\n\nI ran it using both the current Django master, and my branch. This was done using CPython 2.7 on a rather powerful MacBook Pro laptop.\n\ndjango/django:\n\n```\nescape_text      : 0.537447929382\nescape_html      : 0.605153083801\nescapejs_text    : 10.5186798573\nescapejs_html    : 10.7592608929\n```\n\ndjango-html-escape\n\n```\nescape_text      : 0.981202125549\nescape_html      : 1.47704315186\nescapejs_text    : 0.941799879074\nescapejs_html    : 1.29069900513\n```\n\nIt would seem that using translate actually makes the escape() function slower, but substantially speeds up the escapejs() function. This is presumably because the repeated iteration in escapejs is the killer, not actually an inherent slowness in repeated called to replace().\n\nWhat's really odd is that when I was benchmarking this in Python 3 a while back, I found translate() to be faster than chained replace() calls.\n\nI guess the solution here is to only use translate() in the escapejs() function. I've updated my pull request accordingly.",
+    "time": "2012-05-10T23:45:12Z",
+    "url": "https://github.com/django/django/pull/53#issuecomment-5639678"
+  },
+  {
+    "author": "techtonik",
+    "content": "So, is it ok now?",
+    "time": "2012-05-10T23:48:16Z",
+    "url": "https://github.com/django/django/pull/43#issuecomment-5639732"
+  },
+  {
+    "author": "claudep",
+    "content": "Thanks for the patch, fixed in 1c30063faf88662c26c2e8847f1544cdb078e395",
+    "time": "2012-05-11T07:00:02Z",
+    "url": "https://github.com/django/django/pull/55#issuecomment-5644910"
+  },
+  {
+    "author": "akaariai",
+    "content": "The field type changes for PostgreSQL doesn't seem valid - it should be something like integer check (val > 0). Same for Oracle (add check) and for SQLite if there is support for checks (likely yes).\n\nOtherwise quick cursory glance of the patch doesn't raise any blocker issues.",
+    "time": "2012-05-11T12:43:57Z",
+    "url": "https://github.com/django/django/pull/49#issuecomment-5649693"
+  },
+  {
+    "author": "akaariai",
+    "content": "If you want this pulled in you should rework the commit history (git rebase -i HEAD~29). We will not pull all those commits into django's repo. Aim for logical commits, and a commit history where the tests pass after each commit. It seems this patch could be squashed to one, or maybe 2-3 commits.\n\nAnother option is to let the committers do the squashing (ie, they will do a git merge --squash of your work). It is of course nicer for committers if you do this work for us... It makes reviewing easier, and the easier the reviewing is, the better the chances of getting this in.\n\nI really hope we will get something along the lines of this pull request into 1.5 - the feature is useful, but so is reworking the aggregate support to better reuse the expression nodes. So, the silence doesn't mean we are against this patch - just that we are too busy to deal with such a large patch.",
+    "time": "2012-05-11T12:52:42Z",
+    "url": "https://github.com/django/django/pull/46#issuecomment-5649826"
+  },
+  {
+    "author": "pvanderlinden",
+    "content": "Originally hacked this code into django 1.1 on an (still very active) old project. Should have cleaned it up more before making this pull request. But I think this is still a nice feature. I've seen several crappy, half working implementations here, so I thought it needed to be a core feature.",
+    "time": "2012-05-11T12:52:56Z",
+    "url": "https://github.com/django/django/pull/56#issuecomment-5649829"
+  },
+  {
+    "author": "akaariai",
+    "content": "I think you should do a \"git rebase -i HEAD~4\" to squash those commits into one. Then force-push the changes to your github branch. \n\nI did a make html and checked the generated docs - looks good to me (though I am not a native English speaker...)",
+    "time": "2012-05-11T13:48:03Z",
+    "url": "https://github.com/django/django/pull/43#issuecomment-5650928"
+  },
+  {
+    "author": "niwinz",
+    "content": "Sorry, I misread the question! The interaction with \"only\" and \"difer\" would be interesting to be implemented for 1.5.\n\nI'll work on it, the next free time!",
+    "time": "2012-05-11T14:14:10Z",
+    "url": "https://github.com/django/django/pull/41#issuecomment-5651519"
+  },
+  {
+    "author": "niwinz",
+    "content": "Now patch updated to django master and ImmutableSet replaced with frozenset!",
+    "time": "2012-05-11T14:39:59Z",
+    "url": "https://github.com/django/django/pull/41#issuecomment-5652120"
+  }
+]

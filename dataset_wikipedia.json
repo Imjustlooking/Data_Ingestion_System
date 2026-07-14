@@ -1,0 +1,302 @@
+[
+  {
+    "author": "MSGJ",
+    "content": "delink encyclopedia, per discussion",
+    "time": "2026-06-12T07:37:08Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "ABreault (WMF)",
+    "content": "Test for T414734",
+    "time": "2026-03-25T16:10:14Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Legoktm",
+    "content": "Use [[Module:POTD kind]] per [[Talk:Main_Page#Automatically_determining_POTD_kind|discussion]]",
+    "time": "2026-02-06T01:40:43Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Rjjiii",
+    "content": "add a video, rm 2025",
+    "time": "2026-01-30T03:33:03Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "The Blade of the Northern Lights",
+    "content": "Rm old Pictures date",
+    "time": "2026-01-28T15:06:18Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Rjjiii",
+    "content": "two bird photos on today's date; use plural, per [[WP:ERRORS]]",
+    "time": "2026-01-20T14:43:06Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Stephen",
+    "content": "Rm old Pictures date",
+    "time": "2026-01-13T22:22:25Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Schwede66",
+    "content": "another featured video coming up",
+    "time": "2026-01-11T00:17:57Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Schwede66",
+    "content": "we have a video today",
+    "time": "2026-01-11T00:12:36Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Schwede66",
+    "content": "amend for Wednesday TFLs",
+    "time": "2026-01-01T22:36:27Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "PrimeHunter",
+    "content": "add option for featured video to switch on date, make it easier to add dates for a featured video or multiple pictures",
+    "time": "2025-12-05T10:53:59Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Rjjiii",
+    "content": "changed \"picture\" to \"video\", per [[WP:ERRORS]]; please revert as soon as the next POTD drops",
+    "time": "2025-12-05T06:07:30Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Firefangledfeathers",
+    "content": "adjust POTD back to normal",
+    "time": "2025-10-31T23:59:37Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Schwede66",
+    "content": "adjust POTD as we are featuring a video",
+    "time": "2025-10-31T00:07:36Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "The Blade of the Northern Lights",
+    "content": "Period for consistency",
+    "time": "2025-10-16T01:21:19Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "PrimeHunter",
+    "content": "use switch instead of ifeq to enable mulitple dates with plural \"s\" in \"Featured pictures\"",
+    "time": "2025-10-09T14:12:01Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "PrimeHunter",
+    "content": "add code to say plural \"Featured pictures\" on a given date",
+    "time": "2025-10-07T19:24:54Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Sohom Datta",
+    "content": "Undid revision [[Special:Diff/1308532994|1308532994]] by [[Special:Contributions/Sohom Datta|Sohom Datta]] ([[User talk:Sohom Datta|talk]]) reverting my past self, cause today is a new day!",
+    "time": "2025-08-31T01:20:28Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Sohom Datta",
+    "content": "make \"Today's featured picture\" plural cause we have multiple pictures in the today's featured picture section today (please revert tmrw)",
+    "time": "2025-08-30T01:18:07Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Schwede66",
+    "content": "It would appear that someone miscoded a non-breaking space; Undid revision [[Special:Diff/1302142485|1302142485]] by [[Special:Contributions/Beland|Beland]] ([[User talk:Beland|talk]])",
+    "time": "2025-07-23T19:39:16Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Beland",
+    "content": "convert special characters found by [[Wikipedia:Typo Team/moss]] (via [[WP:JWB]])",
+    "time": "2025-07-23T16:45:31Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "HouseBlaster",
+    "content": "implementing [[Special:Diff/1298856071|RfC result]] which resulted in consensus to remove the limit on Main Page interwiki links",
+    "time": "2025-07-05T04:58:10Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Floquenbeam",
+    "content": "Undid revision [[Special:Diff/1294660424|1294660424]] by [[Special:Contributions/Sohom Datta|Sohom Datta]] ([[User talk:Sohom Datta|talk]]) not sure that was a great edit, but it certainly doesn't apply now",
+    "time": "2025-06-10T00:19:12Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Sohom Datta",
+    "content": "There are a set of two images today so boldy changing picture to pictures for today (as per precedent like https://en.wikipedia.org/w/index.php?title=Main_Page&diff=prev&oldid=1189471054)",
+    "time": "2025-06-09T02:10:44Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Sohom Datta",
+    "content": "Fix firefox selection bug, see [[Talk:Main_Page/Archive_208#Main_page_active_editor_count_accessibility]], feel free to revert if inappropriate",
+    "time": "2025-02-19T03:32:27Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "MSGJ",
+    "content": "items stack on small screens",
+    "time": "2025-01-06T22:59:03Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "MSGJ",
+    "content": "add number of active editors, per discussion",
+    "time": "2025-01-06T22:46:53Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Xaosflux",
+    "content": "restore prior version,",
+    "time": "2024-05-23T17:32:12Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Xaosflux",
+    "content": "move comma inside the h1 label, causing line breaks on some skins, see talk",
+    "time": "2024-05-23T09:42:38Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "JPxG",
+    "content": "Needlessly putting my fingerprints in the revision history for this page",
+    "time": "2024-05-11T05:26:55Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Firefangledfeathers",
+    "content": "back to singular FP",
+    "time": "2024-03-07T23:59:55Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Firefangledfeathers",
+    "content": "pictures plural just for today; suggested at [[WP:ERRORS]] by [[User:Novo Tape]]",
+    "time": "2024-03-07T16:17:10Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Firefangledfeathers",
+    "content": "back to singular FA",
+    "time": "2023-12-12T23:59:34Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Schwede66",
+    "content": "today, we are featuring two FAs (use plural)",
+    "time": "2023-12-12T01:36:22Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "The Blade of the Northern Lights",
+    "content": "Same issue, commented out text accidentally got split into two lines of markup",
+    "time": "2022-10-05T19:27:50Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "The Blade of the Northern Lights",
+    "content": "Fix commented out text that for some reason was on a different line from the opening markup",
+    "time": "2022-10-04T22:07:22Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Xaosflux",
+    "content": "+noinclude",
+    "time": "2022-09-02T13:05:06Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Xaosflux",
+    "content": "reset the SHORTDESC",
+    "time": "2022-08-26T15:39:37Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Xaosflux",
+    "content": "attempt to reset broken short dedesc",
+    "time": "2022-08-26T15:38:34Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Cyberpower678",
+    "content": "Undid revision 1093586636 by [[Special:Contributions/Cyberpower678|Cyberpower678]] ([[User talk:Cyberpower678|talk]]) Whoops.  Tested on the wrong page",
+    "time": "2022-06-17T15:25:29Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Cyberpower678",
+    "content": "Reverted edits by [[Special:Contribs/Izno|Izno]] ([[User talk:Izno|talk]]) to last version by Xaosflux",
+    "time": "2022-06-17T15:25:05Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Izno",
+    "content": "clear fix",
+    "time": "2022-06-14T01:18:59Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Izno",
+    "content": "per [[Wikipedia:Village pump (proposals)#Make Main Page responsive by replacing tables]]",
+    "time": "2022-06-12T18:07:39Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Xaosflux",
+    "content": "use direct call, don't need have to have that constantly evaluated here; and we don't really need to drag those categories in either",
+    "time": "2022-04-28T21:25:27Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Stephen",
+    "content": "Tweak SD, per Talk",
+    "time": "2022-04-28T20:55:14Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Jayron32",
+    "content": "per T:MP discussion.",
+    "time": "2022-04-28T19:22:23Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Izno",
+    "content": "of course i did",
+    "time": "2022-04-14T23:51:42Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Izno",
+    "content": "remove portals per [[Wikipedia:Village_pump_(proposals)#Proposal_to_change_portal_links_on_the_Main_Page]]",
+    "time": "2022-04-14T20:33:04Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Izno",
+    "content": "add an h1 per [[User:stjn]]",
+    "time": "2022-02-01T19:01:37Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  },
+  {
+    "author": "Izno",
+    "content": "Undid revision 1004592788 by [[Special:Contributions/Izno|Izno]] ([[User talk:Izno|talk]]) rv that for now",
+    "time": "2021-02-03T11:11:30Z",
+    "url": "https://en.wikipedia.org/wiki/Special:Log"
+  }
+]
