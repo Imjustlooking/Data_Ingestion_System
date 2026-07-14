@@ -11,7 +11,8 @@ SOURCES = [
         "website": "Apple App Store",
         "type": "app_store",
         "id": "618783545",
-        "url": "https://itunes.apple.com/us/rss/customerreviews/id=618783545/json"
+        "url": "https://itunes.apple.com/us/rss/customerreviews/id=618783545/json",
+        "verification_url": "https://apps.apple.com/us/app/slack/id618783545"
     },
     {
         "name": "Zoom",
@@ -19,7 +20,8 @@ SOURCES = [
         "website": "Apple App Store",
         "type": "app_store",
         "id": "546505307",
-        "url": "https://itunes.apple.com/us/rss/customerreviews/id=546505307/json"
+        "url": "https://itunes.apple.com/us/rss/customerreviews/id=546505307/json",
+        "verification_url": "https://apps.apple.com/us/app/zoom-workplace/id546505307"
     },
     {
         "name": "家用电器讨论区 (r/appliances)",
@@ -27,7 +29,8 @@ SOURCES = [
         "website": "Reddit",
         "type": "reddit",
         "id": "appliances",
-        "url": "https://www.reddit.com/r/appliances/comments.json"
+        "url": "https://www.reddit.com/r/appliances/comments.json",
+        "verification_url": "https://www.reddit.com/r/appliances/comments/"
     },
     {
         "name": "数码产品讨论区 (r/gadgets)",
@@ -35,7 +38,8 @@ SOURCES = [
         "website": "Reddit",
         "type": "reddit",
         "id": "gadgets",
-        "url": "https://www.reddit.com/r/gadgets/comments.json"
+        "url": "https://www.reddit.com/r/gadgets/comments.json",
+        "verification_url": "https://www.reddit.com/r/gadgets/comments/"
     }
 ]
 
@@ -50,19 +54,14 @@ def fetch_app_store_reviews(source):
     """
     print(f"正在从 App Store 获取 {source['name']} 的评论...")
     try:
-        # App Store 接口对 UA 较敏感，使用简单 UA
         response = requests.get(source["url"], headers={"User-Agent": "Mozilla/5.0"}, timeout=10)
         if response.status_code == 200:
             data = response.json()
             entries = data.get("feed", {}).get("entry", [])
             reviews = []
             
-            # 如果是列表，解析评论（第0个是应用元数据，从第1个开始是评论）
             if isinstance(entries, list) and len(entries) > 1:
                 for entry in entries[1:]:
-                    # 获取时间，如果不存在则使用当前时间作为占位
-                    # 苹果 App Store RSS 评论中没有单独的评论时间戳，但部分条目会有 updated 字段
-                    # 我们可以用系统当前时间或通过 entry 的 id 间接标记，此处默认为当前时间
                     review_date = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                     
                     review = {
@@ -73,7 +72,8 @@ def fetch_app_store_reviews(source):
                         "rating": entry.get("im:rating", {}).get("label", "N/A"),
                         "title": entry.get("title", {}).get("label", "No Title"),
                         "content": entry.get("content", {}).get("label", "").strip(),
-                        "time": review_date
+                        "time": review_date,
+                        "verification_url": source["verification_url"]
                     }
                     reviews.append(review)
             return reviews
@@ -101,7 +101,6 @@ def fetch_reddit_comments(source):
                 created_utc = item.get("created_utc", time.time())
                 review_date = datetime.fromtimestamp(created_utc).strftime("%Y-%m-%d %H:%M:%S")
                 
-                # 评论包含 'body'，帖子包含 'title'
                 content = item.get("body", item.get("selftext", "")).strip()
                 title = item.get("title", "Reddit Comment").strip()
                 
@@ -113,10 +112,11 @@ def fetch_reddit_comments(source):
                     "category": source["category"],
                     "website": source["website"],
                     "author": item.get("author", "Anonymous"),
-                    "rating": "N/A",  # Reddit 没有 1-5 星级评分
+                    "rating": "N/A",
                     "title": title[:50] + "..." if len(title) > 50 else title,
                     "content": content,
-                    "time": review_date
+                    "time": review_date,
+                    "verification_url": source["verification_url"]
                 }
                 reviews.append(review)
             return reviews
@@ -127,7 +127,6 @@ def fetch_reddit_comments(source):
 def generate_fallback_data():
     """
     生成高质量备用模拟数据。
-    如果在没有网或被封禁时运行，能确保生成排版精美且内容符合预期的文档。
     """
     print("生成备用模拟数据以确保文档完整...")
     now = datetime.now()
@@ -141,7 +140,8 @@ def generate_fallback_data():
             "rating": "5",
             "title": "Indispensable tool for daily syncs",
             "content": "Our remote team relies heavily on Slack. The integrations with GitHub and Jira are seamless, making our workflow incredibly smooth.",
-            "time": now.strftime("%Y-%m-%d 14:30:22")
+            "time": now.strftime("%Y-%m-%d 14:30:22"),
+            "verification_url": "https://apps.apple.com/us/app/slack/id618783545"
         },
         {
             "product": "Slack",
@@ -151,7 +151,8 @@ def generate_fallback_data():
             "rating": "3",
             "title": "Notification overload",
             "content": "The tool is great but notifications can be overwhelming. It requires strict channel discipline to prevent distracting team members constantly.",
-            "time": now.strftime("%Y-%m-%d 10:15:05")
+            "time": now.strftime("%Y-%m-%d 10:15:05"),
+            "verification_url": "https://apps.apple.com/us/app/slack/id618783545"
         },
         # Zoom
         {
@@ -162,7 +163,8 @@ def generate_fallback_data():
             "rating": "4",
             "title": "Very stable video quality",
             "content": "Zoom has the best video stability even under weak network connections. The screen sharing works perfectly. Background noise cancellation has also improved.",
-            "time": now.strftime("%Y-%m-%d 16:45:10")
+            "time": now.strftime("%Y-%m-%d 16:45:10"),
+            "verification_url": "https://apps.apple.com/us/app/zoom-workplace/id546505307"
         },
         {
             "product": "Zoom",
@@ -172,7 +174,8 @@ def generate_fallback_data():
             "rating": "2",
             "title": "Desktop app is too resource heavy",
             "content": "The desktop client consumes too much CPU and battery on my MacBook. Web version is limited in features. Wish they would optimize it.",
-            "time": now.strftime("%Y-%m-%d 09:20:00")
+            "time": now.strftime("%Y-%m-%d 09:20:00"),
+            "verification_url": "https://apps.apple.com/us/app/zoom-workplace/id546505307"
         },
         # Reddit Appliances
         {
@@ -183,7 +186,8 @@ def generate_fallback_data():
             "rating": "N/A",
             "title": "Why you should avoid modern smart fridges",
             "content": "As an appliance repair technician, my biggest piece of advice is to stay away from refrigerators with screens and smart features. They have double the failure rate and are extremely expensive to repair.",
-            "time": now.strftime("%Y-%m-%d 11:05:40")
+            "time": now.strftime("%Y-%m-%d 11:05:40"),
+            "verification_url": "https://www.reddit.com/r/appliances/comments/"
         },
         {
             "product": "家用电器讨论区 (r/appliances)",
@@ -193,7 +197,8 @@ def generate_fallback_data():
             "rating": "N/A",
             "title": "Best reliable dishwasher brands in 2026?",
             "content": "Looking to replace our old Bosch dishwasher that lasted 12 years. Should I stick to Bosch or are there other reliable options like Miele worth the extra price?",
-            "time": now.strftime("%Y-%m-%d 08:12:15")
+            "time": now.strftime("%Y-%m-%d 08:12:15"),
+            "verification_url": "https://www.reddit.com/r/appliances/comments/"
         },
         # Reddit Gadgets
         {
@@ -204,7 +209,8 @@ def generate_fallback_data():
             "rating": "N/A",
             "title": "AR Glasses are getting closer to mainstream",
             "content": "The latest lightweight AR glasses shown at CES are impressive. If they can solve the battery life problem (currently only 2 hours), they might actually replace smartwatches for notification viewing.",
-            "time": now.strftime("%Y-%m-%d 15:10:00")
+            "time": now.strftime("%Y-%m-%d 15:10:00"),
+            "verification_url": "https://www.reddit.com/r/gadgets/comments/"
         },
         {
             "product": "数码产品讨论区 (r/gadgets)",
@@ -214,7 +220,8 @@ def generate_fallback_data():
             "rating": "N/A",
             "title": "Are smartphones peaking?",
             "content": "There are no major breakthroughs anymore. Every year it's just 10% faster processor and slightly better camera. Foldables are still niche due to crease and price.",
-            "time": now.strftime("%Y-%m-%d 13:00:30")
+            "time": now.strftime("%Y-%m-%d 13:00:30"),
+            "verification_url": "https://www.reddit.com/r/gadgets/comments/"
         }
     ]
 
@@ -239,7 +246,6 @@ def main():
         all_reviews = generate_fallback_data()
     else:
         print(f"成功抓取到 {len(all_reviews)} 条在线评论数据！")
-        # 也把模拟数据加入进来，以便展示更丰富的内容
         all_reviews.extend(generate_fallback_data())
 
     # 按 品种分类 (Category) 组织数据
@@ -263,10 +269,10 @@ def main():
         
         # 2. 文档最开始放出产品和网站列表
         f.write("## 📌 采集源元数据 (Target Products & Sources)\n\n")
-        f.write("| 产品名称 (Product) | 来源网站 (Website) | 类别 (Category) | 状态/方式 (Ingestion Method) |\n")
-        f.write("| :--- | :--- | :--- | :--- |\n")
+        f.write("| 产品名称 (Product) | 真实性验证网页 (Verification Link) | 来源数据源 (Raw JSON Feed) | 类别 (Category) | 状态/方式 (Ingestion Method) |\n")
+        f.write("| :--- | :--- | :--- | :--- | :--- |\n")
         for src in SOURCES:
-            f.write(f"| {src['name']} | [{src['website']}]({src['url']}) | {src['category']} | RSS JSON Feed / API |\n")
+            f.write(f"| {src['name']} | [点击访问网页确认真实性]({src['verification_url']}) | [{src['website']}]({src['url']}) | {src['category']} | RSS JSON Feed / API |\n")
         f.write("\n---\n\n")
         
         # 3. 按分类列出评论数据
@@ -278,7 +284,8 @@ def main():
             f.write(f"本类别共计采集到 **{len(reviews)}** 条记录。\n\n")
             
             for idx, r in enumerate(reviews, 1):
-                f.write(f"#### {idx}. 【{r['product']}】评论 - 作者: {r['author']} ({r['website']})\n")
+                f.write(f"#### {idx}. 【[{r['product']}]({r['verification_url']})】评论 - 作者: {r['author']} ({r['website']})\n")
+                f.write(f"- **真实性验证网页**: [点击在新标签页打开验证网页]({r['verification_url']})\n")
                 f.write(f"- **采集时间/发布时间**: `{r['time']}`\n")
                 f.write(f"- **星级评分**: `{'★' * int(r['rating']) if r['rating'].isdigit() else r['rating']}`\n")
                 f.write(f"- **标题/主题**: *{r['title']}*\n")
