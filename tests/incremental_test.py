@@ -1,47 +1,24 @@
-# 导入需要的数据抓取和逻辑验证库
-# Import the required data scraping and logical validation libraries
+# 导入所需的系统、路径、时间及 scrapers 抓取引擎
+# Import the required system, path, time, and the scrapers ingestion engine
+import sys
+import os
 import time
-from datetime import datetime
-from google_play_scraper import Sort, reviews as play_store_reviews
 
-# 运行两次抓取测试的配置，目标是 Google Play 上的 Slack 应用
-# Configuration for the two consecutive scrape runs on Google Play for Slack
-APP_ID = "com.Slack"
+# 将项目根目录添加到 sys.path，以便能够正确导入主目录下的 scrapers 模块
+# Add the project root directory to sys.path to enable proper importing of the scrapers module from root
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from scrapers import CANDIDATES, scrape_play_store
 
 def fetch_batch(count=10) -> list[dict]:
     """
-    抓取单批次的 Google Play 评论数据。
-    Fetch a single batch of Google Play reviews.
+    通过引入通用 scrapers 引擎抓取单批次的 Google Play 评论数据。
+    Fetch a single batch of Google Play reviews by importing the common scrapers engine.
     
     参数/Parameters:
         count: 抓取的评论条数 / Number of reviews to fetch
-    
-    返回/Returns:
-        list[dict]: 包含评论明细的字典列表 / List of review dictionaries
     """
-    try:
-        # 抓取最新评论
-        # Fetch newest reviews
-        result, _ = play_store_reviews(
-            APP_ID,
-            lang='en',
-            country='us',
-            sort=Sort.NEWEST,
-            count=count
-        )
-        
-        batch_data = []
-        for item in result:
-            batch_data.append({
-                "review_id": item.get("reviewId"),
-                "author": item.get("userName", "Anonymous"),
-                "content": item.get("content", "").strip(),
-                "time": str(item.get("at"))
-            })
-        return batch_data
-    except Exception as e:
-        print(f"[ERROR] 抓取批次失败 / Failed to fetch batch: {str(e)}")
-        return []
+    return scrape_play_store(CANDIDATES["play_store"], count=count)
 
 def main():
     print("="*80)

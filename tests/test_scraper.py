@@ -8,13 +8,13 @@ import sys
 import os
 from datetime import datetime
 
-# 将项目根目录添加到 sys.path，以便能够正确导入 tests 包下的模块
-# Add the project root directory to sys.path to enable proper importing of modules under the tests package
+# 将项目根目录添加到 sys.path，以便能够正确导入主目录下的 scrapers 模块
+# Add the project root directory to sys.path to enable proper importing of the scrapers module from root
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 # 导入被测试的抓取和可行性评估函数
 # Import the scraper and feasibility assessment functions under test
-from tests.test_and_generate_datasets import (
+from scrapers import (
     scrape_app_store,
     scrape_play_store,
     scrape_steam,
@@ -33,8 +33,8 @@ from tests.test_sources import (
 
 class TestScraperAndFeasibility(unittest.TestCase):
     """
-    针对 test_and_generate_datasets.py 和 test_sources.py 的离线单元测试。
-    Offline unit tests covering test_and_generate_datasets.py and test_sources.py.
+    针对 scrapers.py 的离线单元测试。
+    Offline unit tests covering scrapers.py.
     
     遵守 Rule 4.1：测试运行期间禁止发起真实的外部网络请求。
     Comply with Rule 4.1: Real external network requests are strictly prohibited during testing.
@@ -59,7 +59,7 @@ class TestScraperAndFeasibility(unittest.TestCase):
                         "im:rating": {"label": "5"},
                         "title": {"label": "Excellent app"},
                         "content": {"label": "Highly useful tool."}
-                    }
+                     }
                 ]
             }
         }
@@ -73,7 +73,7 @@ class TestScraperAndFeasibility(unittest.TestCase):
         self.assertEqual(result[0]["rating"], "5")
         self.assertEqual(result[0]["review_id"], "app_store_rev_001")
 
-    @patch("tests.test_and_generate_datasets.play_store_reviews")
+    @patch("scrapers.play_store_reviews")
     def test_scrape_play_store_success(self, mock_play_reviews):
         """测试 Google Play Store 成功抓取并解析的 Happy Path"""
         mock_play_reviews.return_value = (
@@ -193,7 +193,7 @@ class TestScraperAndFeasibility(unittest.TestCase):
         self.assertEqual(res["feasibility"], "High")
         self.assertEqual(res["status"], "Success")
 
-    @patch("tests.test_sources.play_store_reviews")
+    @patch("scrapers.play_store_reviews")
     def test_feasibility_play_store_success(self, mock_play_reviews):
         """测试 Google Play 可行性报告成功生成"""
         mock_play_reviews.return_value = ([{"score": 5, "content": "Good App"}], None)
@@ -210,7 +210,7 @@ class TestScraperAndFeasibility(unittest.TestCase):
         mock_response.text = "<html><body>Please solve this CAPTCHA robot page.</body></html>"
         mock_get.return_value = mock_response
         
-        res = test_amazon_reviews("B08N5WRWNW")
+        res = test_amazon_reviews()
         self.assertEqual(res["feasibility"], "Low")
         self.assertIn("CAPTCHA", res["status"])
 
@@ -219,7 +219,7 @@ class TestScraperAndFeasibility(unittest.TestCase):
         """测试百思买请求超时的可行性捕获"""
         mock_get.side_effect = Exception("Connection timed out")
         
-        res = test_bestbuy_reviews("5721600")
+        res = test_bestbuy_reviews()
         self.assertEqual(res["feasibility"], "Low")
         self.assertEqual(res["status"], "Blocked (Timeout)")
 
@@ -230,7 +230,7 @@ class TestScraperAndFeasibility(unittest.TestCase):
         mock_response.status_code = 403
         mock_get.return_value = mock_response
         
-        res = test_reddit_comments("appliances")
+        res = test_reddit_comments()
         self.assertEqual(res["feasibility"], "Low")
         self.assertIn("403", res["status"])
 
@@ -242,7 +242,7 @@ class TestScraperAndFeasibility(unittest.TestCase):
         mock_response.text = "<html><body>Cloudflare Challenge Platform</body></html>"
         mock_get.return_value = mock_response
         
-        res = test_trustpilot_reviews("www.amazon.com")
+        res = test_trustpilot_reviews()
         self.assertEqual(res["feasibility"], "Low")
         self.assertIn("Cloudflare", res["status"])
 
