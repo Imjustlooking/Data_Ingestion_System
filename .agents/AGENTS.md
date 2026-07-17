@@ -1,10 +1,11 @@
 # 项目开发与协作规范 (Project Context Rules)
 
-> **版本**：v1.1（2026-07-17 UTC+8）
+> **版本**：v1.2（2026-07-18 UTC+8）
 > **适用范围**：本 Python 数据采集、分析与报表导出工程的所有代码编写、测试设计、任务规划和重构场景。
 > **修订机制**：任何对规范文件的修改需遵循就地更新原则，在此记录修订日志。
 
 ## 修订记录
+- **v1.2 (2026-07-18)**：新增项目依赖要求，规定每次进行代码及项目审查 (Review) 时均须同步审查 requirements.txt 的完备性。
 - **v1.1 (2026-07-17)**：更新代码注释规范，要求所有新增和改动的注释与 Docstring 均采用详细的中英文双语注释。
 - **v1.0 (2026-07-17)**：基线版本。
 
@@ -80,6 +81,7 @@
 ## 6. Agent 操作指令 (Instructions for Agent)
 
 1. **Plan First（计划优先）**：每当修改或扩展网络爬虫、数据集、测试或报表生成逻辑时，在修改代码前必须先输出文字版的实施计划清单（Plan），在得到用户确认后再动手。
-2. **Translate Comments（双语注释）**：修改、优化代码时，所有新增和改动地方的代码注释和 Docstring 必须写成**详细的中英文双语注释** (Bilingual Chinese and English comments)。
+2. **Translate Comments（双语注释）**：修改、优化代码时，所有新增和改动地方的代码注释 and Docstring 必须写成**详细的中英文双语注释** (Bilingual Chinese and English comments)。
 3. **Absolute Paths（绝对路径）**：代码中的数据读写（如读写 `dataset_*.json`、保存 `scraped_reviews_report.md` 及 Word 报表等），凡在脚本中涉及的文件访问路径，尽量使用绝对路径或基于工作区根目录的可靠拼接路径。
 4. **Display Language（对话语言）**：推理思维链、对话及任务摘要等必须使用中文表达。
+5. **Requirements Verification（依赖校验）**：在执行代码及项目审查 (Review) 时，必须对 requirements.txt 的完备性进行审查，确保包含项目所有的直接依赖包（如 requests, beautifulsoup4, google-play-scraper, python-docx, lxml）及准确版本。

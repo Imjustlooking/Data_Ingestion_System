@@ -1,10 +1,11 @@
 # Project Development and Collaboration Rules (AGENTS_EN)
 
-> **Version**: v1.1 (2026-07-17 UTC+8)
+> **Version**: v1.2 (2026-07-18 UTC+8)
 > **Applicable Scope**: All code writing, test design, task planning, and refactoring scenarios for this Python data ingestion, analysis, and report generation project.
 > **Revision Mechanism**: Any modification to this rule set must follow the in-place update principle, and revision logs must be recorded here.
 
 ## Revision History
+- **v1.2 (2026-07-18)**: Added requirements verification rules, mandating that the completeness of requirements.txt be reviewed during any code or project reviews.
 - **v1.1 (2026-07-17)**: Updated code comment rules to require detailed bilingual comments (Chinese and English) for all new and modified comments and docstrings.
 - **v1.0 (2026-07-17)**: Baseline version.
 
@@ -85,6 +86,7 @@ When generating `implementation_plan`, `Task` lists, `walkthrough` documents, or
 2. **Translate Comments (Bilingual Comments)**: When modifying or optimizing code, all newly added or modified code comments and Docstrings must be written as **detailed bilingual comments in both Chinese and English** (simultaneously).
 3. **Absolute Paths**: For data read/write operations (e.g., writing `dataset_*.json`, saving `scraped_reviews_report.md` or Word reports), use absolute paths or paths safely joined from the workspace root.
 4. **Display Language**: The reasoning chain of thought, dialogue, and task summaries must be in Chinese.
+5. **Requirements Verification**: During any code or project review (Review), the agent must check and verify whether requirements.txt is complete and fully lists all project direct dependencies (e.g., requests, beautifulsoup4, google-play-scraper, python-docx, lxml) with exact versions.
 
 ---
 
