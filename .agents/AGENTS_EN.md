@@ -87,7 +87,3 @@ When generating `implementation_plan`, `Task` lists, `walkthrough` documents, or
 3. **Absolute Paths**: For data read/write operations (e.g., writing `dataset_*.json`, saving `scraped_reviews_report.md` or Word reports), use absolute paths or paths safely joined from the workspace root.
 4. **Display Language**: The reasoning chain of thought, dialogue, and task summaries must be in Chinese.
 5. **Requirements Verification**: During any code or project review (Review), the agent must check and verify whether requirements.txt is complete and fully lists all project direct dependencies (e.g., requests, beautifulsoup4, google-play-scraper, python-docx, lxml) with exact versions.
-
----
-
-## 99. Before uploading to GitHub, translate all Chinese comments and rules into English.

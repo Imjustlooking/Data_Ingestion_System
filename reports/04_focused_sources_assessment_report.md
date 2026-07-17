@@ -1,9 +1,6 @@
 # Focused Sources Ingestion Assessment Report (Phase I)
 
-**Prepared for:** John McCory  
-**Prepared by:** Bohan  
 **Date:** July 18, 2026  
-**Status:** Final Version (John's Focused Assessment)
 
 ---
 
