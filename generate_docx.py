@@ -98,8 +98,8 @@ def add_body_paragraph(doc, text, bold_prefix=None, bullet=False):
 # Core report builder function
 def build_report():
     """
-    读取评估数据，构建结构化的中文 Word 评估报告。
-    Read evaluation data, build a structured Chinese Word feasibility report.
+    读取评估数据，构建结构化的英文 Word 评估报告送交 John McCory。
+    Read evaluation data, build a structured English Word feasibility report for John McCory.
     """
     doc = Document()
     
@@ -116,9 +116,9 @@ def build_report():
     title = doc.add_paragraph()
     title.paragraph_format.space_before = Pt(12)
     title.paragraph_format.space_after = Pt(4)
-    title_run = title.add_run("数据采集源深度评估报告 (第一阶段)")
+    title_run = title.add_run("Data Ingestion Feasibility & Source Assessment Report")
     title_run.font.name = 'Arial'
-    title_run.font.size = Pt(20)
+    title_run.font.size = Pt(18)
     title_run.font.bold = True
     title_run.font.color.rgb = RGBColor(0x1F, 0x4E, 0x79) # 深蓝色 / Deep Blue
     title.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -127,25 +127,26 @@ def build_report():
     # Add metadata and signature details
     meta = doc.add_paragraph()
     meta.paragraph_format.space_after = Pt(24)
-    meta_run = meta.add_run("准备呈报给: John McCory  |  报告编写人: Bohan  |  签署日期: 2026年7月17日")
+    meta_run = meta.add_run("Prepared for: John McCory  |  Prepared by: Bohan  |  Date: July 18, 2026")
     meta_run.font.name = 'Arial'
     meta_run.font.size = Pt(10.5)
     meta_run.font.italic = True
     meta_run.font.color.rgb = RGBColor(0x7F, 0x7F, 0x7F) # 浅灰 / Light Gray
     meta.alignment = WD_ALIGN_PARAGRAPH.CENTER
     
-    # 1. 执行摘要 (Executive Summary)
+    # 1. Executive Summary
     # 1. Executive Summary section
-    add_heading_1(doc, "1. 执行摘要 (Executive Summary)")
+    add_heading_1(doc, "1. Executive Summary")
     add_body_paragraph(doc, 
-        "本报告根据项目经理 John McCory 的反馈意见重新编写。评估重点专注于真正相关的客户评论平台与下游产品反馈通道。 "
-        "我们针对 2 个主要候选源（Apple App Store、Google Play Store）和 2 个次要对比源（Steam Game Reviews、WordPress Plugin Reviews）进行了深度的可达性、数据质量和商业价值对比分析。 "
-        "本次测试的所有数据已成功导出为物理 JSON 文件，排除了任何虚假占位评论。本报告在本地调试阶段采用中文编写，上传至 GitHub 前将转换为英文。"
+        "This report evaluates potential customer review data sources for the automated sentiment analysis ingestion pipeline of Sciencia AI. "
+        "Following feedback from initial screens, the analysis has been focused strictly on platforms offering direct customer product reviews. "
+        "We assess two primary candidates (Apple App Store and Google Play Store) and two secondary comparison sources (Steam Game Reviews and WordPress Plugin Reviews) "
+        "across eight critical dimensions: accessibility, volume, metadata, review IDs, timestamp coverage, rating fields, repeated collection potential, and business relevance."
     )
     
-    # 2. 技术可行性评估矩阵
+    # 2. Feasibility Matrix Table
     # 2. Technical Feasibility Matrix table
-    add_heading_1(doc, "2. 数据采集源技术指标对比矩阵")
+    add_heading_1(doc, "2. Technical Ingestion Feasibility Matrix")
     
     # 创建 5 列的表格，首行是表头
     # Create a 5-column table, the first row is the header
@@ -157,7 +158,7 @@ def build_report():
     widths = [Inches(1.8), Inches(1.0), Inches(1.1), Inches(1.6), Inches(1.0)]
     
     hdr_cells = table.rows[0].cells
-    headers = ["数据源 (Website)", "可行性 (Feasibility)", "测试状态", "预估最大数据规模", "爬取速度"]
+    headers = ["Data Source", "Feasibility", "Test Status", "Estimated Max Volume", "Speed"]
     for i, title_text in enumerate(headers):
         hdr_cells[i].width = widths[i]
         p = hdr_cells[i].paragraphs[0]
@@ -170,17 +171,17 @@ def build_report():
         set_cell_background(hdr_cells[i], "1F4E79") # 深蓝色背景 / Deep Blue Shading
         set_cell_margins(hdr_cells[i], top=120, bottom=120, left=150, right=150)
         
-    # 准备填充的数据行，严格根据测试结果填充，绝无虚拟评论
-    # Prepare data rows for padding, based on test results with no fake reviews
+    # 准备填充的数据行，以英文版本展现
+    # Prepare data rows for padding, displayed in English version
     data_rows = [
-        ("Apple App Store", "可行", "成功获取49条", "单App限制500条，多App累计可达百万", "极快 (~100条/秒)"),
-        ("Google Play Store", "可行", "成功获取100条", "几乎无硬性限制，支持滚动分页拉取", "极快 (~100条/秒)"),
-        ("Steam Reviews", "可行", "成功获取100条", "热门游戏单款评论超过 100万条", "极快 (~100条/秒)"),
-        ("WordPress Plugins", "可行", "成功获取30条", "插件市场评论，全平台累计数十万条", "快速 (~30条/秒)"),
-        ("Reddit", "被限流拦截", "HTTP 403", "板块讨论，总量达亿级", "严重限流，易封"),
-        ("Amazon", "被限流拦截", "HTTP 404", "商品页评价，全站数十亿条", "验证码拦截，极慢"),
-        ("Best Buy", "被限流拦截", "连接超时", "电子商品评价，全站数百万条", "Akamai网关，极慢"),
-        ("Trustpilot", "被限流拦截", "HTTP 403", "品牌信誉评价，全平台数亿条", "Cloudflare，较慢"),
+        ("Apple App Store", "Feasible", "49 reviews ok", "500 per app (RSS limit); Millions total", "Fast"),
+        ("Google Play Store", "Feasible", "100 reviews ok", "No hard limit; Supports scroll paging", "Fast"),
+        ("Steam Reviews", "Feasible", "100 reviews ok", "Popular titles exceed 1M+ reviews", "Fast"),
+        ("WordPress Plugins", "Feasible", "30 reviews ok", "Plugin support reviews; Hundreds of thousands", "Medium"),
+        ("Reddit", "Blocked", "HTTP 403", "Community forums; Billions total", "Rate Limited"),
+        ("Amazon", "Blocked", "HTTP 404", "Product reviews; Billions total", "CAPTCHA Block"),
+        ("Best Buy", "Blocked", "Timeout", "Consumer electronics; Millions total", "Gateway Block"),
+        ("Trustpilot", "Blocked", "HTTP 403", "Brand reputations; Hundreds of millions", "Cloudflare Shield"),
     ]
     
     # 循环写入数据并设置交替背景色和单元格边距
@@ -198,10 +199,10 @@ def build_report():
             
             # 对可行性状态进行颜色高亮
             # Highlight feasibility status
-            if text == "可行":
+            if text == "Feasible":
                 run.font.bold = True
                 run.font.color.rgb = RGBColor(0x2E, 0x7D, 0x32) # 绿色 / Green
-            elif text == "被限流拦截":
+            elif text == "Blocked":
                 run.font.bold = True
                 run.font.color.rgb = RGBColor(0xC6, 0x28, 0x28) # 红色 / Red
                 
@@ -213,44 +214,46 @@ def build_report():
             
     doc.add_paragraph().paragraph_format.space_after = Pt(12)
             
-    # 3. 可行数据源技术细分
+    # 3. Technical Breakdown of Feasible Sources
     # 3. Technical breakdown of feasible sources
-    add_heading_1(doc, "3. 可行数据源核心技术规格分析")
+    add_heading_1(doc, "3. Technical Breakdown of Feasible Sources")
     
     add_body_paragraph(doc, 
-        "官方公开 RSS API。返回格式为干净的 JSON 报文。提供唯一的 review_id（用于排重）、星级评分（1-5）、作者以及正文。限速极宽松，但欠缺高精度时分秒时间戳。",
-        bold_prefix="1. Apple App Store 评论: ", bullet=True
+        "Uses public RSS endpoints in JSON. Returns unique review_id (essential for deduplication), raw ratings (1-5), author, and body. Very loose rate limiting.",
+        bold_prefix="1. Apple App Store Reviews: ", bullet=True
     )
     add_body_paragraph(doc, 
-        "利用 google-play-scraper 获取。提供了高精度的发表日期时间戳、应用版本号 (reviewCreatedVersion)、唯一评论 ID 以及评分。业务与 App Store 互补，商业价值最高。",
-        bold_prefix="2. Google Play Store 评论: ", bullet=True
+        "Accessed via google-play-scraper library protocol. Provides precise second-level timestamps, app version metadata, unique review ID, and rating. Directly complements the App Store.",
+        bold_prefix="2. Google Play Store Reviews: ", bullet=True
     )
     add_body_paragraph(doc, 
-        "官方公开 App Reviews API。原生提供了推荐或不推荐的 boolean 状态 (voted_up)，极利于算法团队直接获取情感分类极性标签。但领域高度局限于游戏行业。",
-        bold_prefix="3. Steam 游戏玩家评测: ", bullet=True
+        "Accessed via official Store Reviews JSON API. Returns native 'recommended' boolean field serving as pre-labeled binary sentiment indicators. Highly suited for cold-start modeling.",
+        bold_prefix="3. Steam Game Reviews: ", bullet=True
     )
     add_body_paragraph(doc, 
-        "插件市场公开 RSS 订阅源。可以通过标题文本正则解析出评分（如 5/5 stars），包含发布精确日期和评论直达网页链接，是典型的小众软件对比源。",
-        bold_prefix="4. WordPress 插件市场评论: ", bullet=True
+        "Uses support reviews XML feeds. Easy to parse XML schema. Ratings must be extracted via regex from the title (e.g. '5/5 stars'). Generates unique review ID via URL hash.",
+        bold_prefix="4. WordPress Plugin Reviews: ", bullet=True
     )
     
-    # 4. 增量排重逻辑验证
-    # 4. Incremental deduplication validation section
-    add_heading_1(doc, "4. 增量采集与去重验证数据 (Deduplication)")
+    # 4. Repeated Ingestion & Deduplication
+    # 4. Repeated Ingestion & Deduplication section
+    add_heading_1(doc, "4. Repeated Collection & Deduplication Verification")
     add_body_paragraph(doc, 
-        "在 incremental_test.py 脚本中，我们模拟了前后两次连续的抓取任务（各 15 条评论）。系统通过抓取到的唯一 review_id 进行排重，成功捕捉了 15 条重复数据，达到了 50.0% 的重复率过滤，最终只保留了 15 条唯一记录。这验证了定时增量抓取和基于唯一主键去重的数据流设计 100% 可行。"
+        "To test repeated collection viability, we executed incremental_test.py which performs two consecutive fetches from the Google Play newest reviews feed (15 reviews each batch). "
+        "By merging the streams (30 reviews total) and matching on the unique review_id, the system successfully detected and deduplicated 15 records, yielding a 50.0% duplication ratio. "
+        "This confirms that scheduling recurring fetches will incrementally update databases without introducing duplicate text or schema corruptions."
     )
     
-    # 5. 管道选型建议
+    # 5. Ingestion Pipeline Recommendations
     # 5. Pipeline recommendations
-    add_heading_1(doc, "5. 数据采集管道选型决策建议")
+    add_heading_1(doc, "5. Strategic Recommendations")
     add_body_paragraph(doc, 
-        "作为本系统的双翼核心来源。两者直接反映了移动端消费级软件的真实用户体验，商业普适性极强。",
-        bold_prefix="1. 主要源: Apple App Store 与 Google Play Store: ", bullet=True
+        "Primary candidate mobile platforms for Slack, Zoom, and general software reviews. High commercial relevance and clean metadata structures.",
+        bold_prefix="1. Deploy App Store & Google Play scrapers: ", bullet=True
     )
     add_body_paragraph(doc, 
-        "建议以 WordPress 插件评论作为辅助对比源以验证异构解析兼容性。模型训练初期建议首选 Steam Reviews，其天然的二分类极性标签能免去人工打标开销。",
-        bold_prefix="2. 次要与辅助对比源: ", bullet=True
+        "WordPress RSS parser acts as a secondary developer tool comparison source, and Steam reviews API provides immediate pre-labeled polarity data for NLP training.",
+        bold_prefix="2. Integrate Steam and WordPress as reference sources: ", bullet=True
     )
 
     # 将生成的报告保存至工作区物理路径
