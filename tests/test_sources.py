@@ -1,325 +1,414 @@
+# 导入所需的标准库、网络库、解析库和 Google Play 爬虫模块
+# Import the required standard libraries, network libraries, parser, and Google Play scraper module
 import requests
 from bs4 import BeautifulSoup
 import json
 import time
+import re
+from datetime import datetime
+from google_play_scraper import Sort, reviews as play_store_reviews
 
-# 定义通用的 HTTP 请求头，模拟真实的浏览器请求，以降低被网站直接拦截的概率
+# 统一的 HTTP 请求头，模拟桌面浏览器以减少被网站直接封禁拦截的概率
+# Unified HTTP request headers simulating a desktop browser to reduce blocking risks
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
     "Accept-Language": "en-US,en;q=0.9",
-    "Accept-Encoding": "gzip, deflate",
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
-    "Connection": "keep-alive",
 }
 
-def test_amazon_reviews(asin="B08N5WRWNW"):
-    """
-    测试抓取亚马逊商品评论页面的可行性。
-    亚马逊拥有极强的反爬虫机制（包括 CAPTCHA 验证码、频繁的 503 错误或 404 重定向）。
-    
-    参数:
-        asin (str): 亚马逊商品唯一标识码 (ASIN)。
-    
-    返回:
-        dict: 包含数据源名称、请求状态、可行性评估及详细信息的字典。
-    """
-    # 尝试使用商品详情页的 URL 样式进行探测
-    url = f"https://www.amazon.com/dp/{asin}"
-    print(f"\n[测试 1] 正在测试亚马逊商品页的可行性 (ASIN: {asin})...")
-    print(f"目标 URL: {url}")
-    
-    try:
-        # 发送 HTTP GET 请求，设置 10 秒超时
-        response = requests.get(url, headers=HEADERS, timeout=10)
-        print(f"响应状态码: {response.status_code}")
-        
-        # 打印响应头，方便排查是否使用了特定反爬网关（如 Cloudflare 或 CloudFront）
-        print(f"响应头: {dict(response.headers)}")
-        snippet = response.text[:500].replace('\n', ' ')
-        print(f"页面内容片段: {snippet}")
-        
-        if response.status_code == 200:
-            # 检测页面中是否包含反爬机器人提示或验证码关键字
-            if "api-services-support@amazon.com" in response.text or "captcha" in response.text.lower() or "robot" in response.text.lower():
-                return {
-                    "source": "Amazon Product Page",
-                    "status": "Blocked (CAPTCHA/Anti-bot)",
-                    "feasibility": "Low (Requires residential proxies/session cookies/CAPTCHA solver)",
-                    "details": "亚马逊检测到了自动化请求，并返回了验证码页面。"
-                }
-            return {
-                "source": "Amazon Product Page",
-                "status": "Success",
-                "feasibility": "High/Medium (If no CAPTCHA triggered)",
-                "details": "成功获取商品页面，未触发验证码。"
-            }
-        else:
-            return {
-                "source": "Amazon Product Page",
-                "status": f"HTTP {response.status_code}",
-                "feasibility": "Low",
-                "details": f"服务器返回了非 200 的状态码: {response.status_code}"
-            }
-    except Exception as e:
-        return {
-            "source": "Amazon Product Page",
-            "status": "Error",
-            "feasibility": "Low",
-            "details": f"请求发生异常: {str(e)}"
-        }
+# ==========================================
+# 1. 可行评论源测试函数 (Feasible Sources)
+# ==========================================
 
-def test_app_store_reviews(app_id="518218114"):
+def test_app_store_reviews(app_id="618783545") -> dict:
     """
-    测试通过苹果 App Store RSS 服务的 JSON 订阅源获取应用评论的可行性。
-    该 API 是公开且无需身份验证的，非常适合做持续增量采集。
+    测试通过 App Store RSS JSON 接口获取 Slack 用户评价的可行性。
+    Test the feasibility of fetching Slack user reviews via the App Store RSS JSON API.
     
-    参数:
-        app_id (str): 苹果 App Store 的应用 ID。
+    参数/Parameters:
+        app_id: 苹果 App Store 应用 ID / Apple App Store App ID
         
-    返回:
-        dict: 可行性评估字典。
+    返回/Returns:
+        dict: 可行性测试结果字典 / Dict of feasibility test results
     """
-    url = f"https://itunes.apple.com/us/rss/customerreviews/id={app_id}/json"
-    print(f"\n[测试 2] 正在测试苹果 App Store RSS 订阅源 (应用 ID: {app_id})...")
+    url = f"https://itunes.apple.com/us/rss/customerreviews/limit=10/id={app_id}/json"
+    print(f"\n[测试 - App Store] 正在请求 RSS 接口 / Requesting App Store RSS JSON API...")
     print(f"目标 URL: {url}")
     
     try:
-        # 使用简化的 User-Agent 即可，避免触发不必要的反爬规则
-        custom_headers = {"User-Agent": "Mozilla/5.0"}
-        response = requests.get(url, headers=custom_headers, timeout=10)
-        print(f"响应状态码: {response.status_code}")
-        
+        response = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=10)
         if response.status_code == 200:
             data = response.json()
-            feed = data.get("feed", {})
-            entries = feed.get("entry", [])
-            print(f"订阅源中的总条目数: {len(entries)}")
+            entries = data.get("feed", {}).get("entry", [])
             
-            # 若包含列表条目，表明存在评论数据
-            if isinstance(entries, list) and len(entries) > 0:
-                # App Store 订阅源中，列表的第 0 个通常是应用本身的信息，第 1 个起才是用户评论
-                reviews_count = len(entries) - 1
-                sample = entries[1] if len(entries) > 1 else entries[0]
+            if isinstance(entries, list) and len(entries) > 1:
+                sample = entries[1]
                 rating = sample.get("im:rating", {}).get("label", "N/A")
-                title = sample.get("title", {}).get("label", "N/A")
-                content = sample.get("content", {}).get("label", "N/A")
-                
-                print(f"提取的样例评论信息:")
-                print(f"  - 评分 (Rating): {rating}")
-                print(f"  - 标题 (Title): {title}")
-                print(f"  - 内容 (Content): {content[:100]}...")
-                
+                content = sample.get("content", {}).get("label", "").strip()[:50] + "..."
                 return {
-                    "source": "Apple App Store API",
+                    "source": "Apple App Store",
                     "status": "Success",
                     "feasibility": "High",
-                    "details": f"成功从公开的 RSS JSON 订阅源中提取到 {reviews_count} 条评论。"
+                    "details": f"成功获取到 {len(entries)-1} 条真实评论。样例评分: {rating}, 内容: {content}"
                 }
-            elif isinstance(entries, dict):
-                # 只有单条评论时，entry 字段可能是一个字典而不是列表
-                print("提取到了单条评论数据。")
-                return {
-                    "source": "Apple App Store API",
-                    "status": "Success (Single Review)",
-                    "feasibility": "High",
-                    "details": "成功获取单条用户评论。"
-                }
-            else:
-                keys = list(feed.keys())
-                print(f"订阅源的 Key 列表: {keys}")
-                return {
-                    "source": "Apple App Store API",
-                    "status": "Format changed or empty",
-                    "feasibility": "Medium",
-                    "details": f"成功返回 JSON，但 entry 结构与预期不符。可用的 keys: {keys}"
-                }
-        else:
             return {
-                "source": "Apple App Store API",
-                "status": f"HTTP {response.status_code}",
-                "feasibility": "Low",
-                "details": f"无法访问该订阅源，HTTP 状态码: {response.status_code}"
+                "source": "Apple App Store",
+                "status": "Success (Empty)",
+                "feasibility": "Medium",
+                "details": "接口响应成功，但未解析出有效的评论数据列表。"
             }
+        return {
+            "source": "Apple App Store",
+            "status": f"HTTP {response.status_code}",
+            "feasibility": "Low",
+            "details": f"服务器返回了非 200 的状态码: {response.status_code}"
+        }
     except Exception as e:
         return {
-            "source": "Apple App Store API",
+            "source": "Apple App Store",
             "status": "Error",
             "feasibility": "Low",
-            "details": f"请求发生异常: {str(e)}"
+            "details": f"网络请求或解析异常: {str(e)}"
         }
 
-def test_reddit_comments(subreddit="appliances"):
+def test_play_store_reviews(app_id="com.Slack") -> dict:
     """
-    测试获取 Reddit 论坛评论/产品讨论的可行性。
-    Reddit 允许通过在板块 URL 后面追加 .json 来直接获取结构化数据，非常利于开发。
+    测试通过 google-play-scraper 库协议获取 Google Play 评论的可行性。
+    Test the feasibility of fetching Google Play reviews via the google-play-scraper library protocol.
     
-    参数:
-        subreddit (str): 板块名称。
+    参数/Parameters:
+        app_id: 谷歌商店应用包名 (如 com.Slack) / Google Play App package name (e.g. com.Slack)
         
-    返回:
-        dict: 可行性评估字典。
+    返回/Returns:
+        dict: 可行性测试结果字典 / Dict of feasibility test results
     """
-    url = f"https://www.reddit.com/r/{subreddit}/comments.json"
-    print(f"\n[测试 3] 正在测试 Reddit JSON 订阅源 (板块: r/{subreddit})...")
-    print(f"目标 URL: {url}")
+    print(f"\n[测试 - Google Play] 正在调用 Scraper 库抓取评论 / Fetching Google Play reviews via Scraper library...")
+    print(f"目标 App ID: {app_id}")
     
     try:
-        # Reddit 会拦截默认的 python-requests UA，需要设置带有描述性质的 User-Agent
-        reddit_headers = {
-            "User-Agent": "python:sentiment-scraper-test:v1.0 (by /u/yourusername)"
-        }
-        response = requests.get(url, headers=reddit_headers, timeout=10)
-        print(f"响应状态码: {response.status_code}")
-        
-        if response.status_code == 200:
-            data = response.json()
-            children = data.get("data", {}).get("children", [])
-            print(f"获取到帖子/评论总数: {len(children)}")
-            
-            if children:
-                sample = children[0].get("data", {})
-                author = sample.get("author")
-                # 评论包含 'body'，帖子包含 'title'
-                body = sample.get("body", sample.get("title", "")) 
-                created_utc = sample.get("created_utc")
-                
-                print(f"提取的样例内容:")
-                print(f"  - 作者 (Author): {author}")
-                print(f"  - 发布时间 (Created UTC): {created_utc}")
-                print(f"  - 内容 (Content): {body[:100]}...")
-                
-                return {
-                    "source": "Reddit JSON Feed",
-                    "status": "Success",
-                    "feasibility": "High",
-                    "details": f"成功提取到 {len(children)} 条讨论内容，且包含作者、评论内容和时间戳。"
-                }
-            else:
-                return {
-                    "source": "Reddit JSON Feed",
-                    "status": "Empty list",
-                    "feasibility": "Medium",
-                    "details": "JSON 解析成功，但未返回任何条目。"
-                }
-        else:
+        # 抓取最新 10 条美区英文评论
+        # Fetch 10 newest English reviews in the US market
+        result, _ = play_store_reviews(
+            app_id,
+            lang='en',
+            country='us',
+            sort=Sort.NEWEST,
+            count=10
+        )
+        if result:
+            sample = result[0]
+            rating = sample.get("score", "N/A")
+            content = sample.get("content", "").strip()[:50] + "..."
             return {
-                "source": "Reddit JSON Feed",
-                "status": f"HTTP {response.status_code}",
-                "feasibility": "Low",
-                "details": f"Reddit 返回了异常的状态码: {response.status_code}。"
+                "source": "Google Play Store",
+                "status": "Success",
+                "feasibility": "High",
+                "details": f"成功获取到 {len(result)} 条真实评论。样例评分: {rating}, 内容: {content}"
             }
+        return {
+            "source": "Google Play Store",
+            "status": "Success (Empty)",
+            "feasibility": "Medium",
+            "details": "库返回空数据列表，无最新用户评价。"
+        }
     except Exception as e:
         return {
-            "source": "Reddit JSON Feed",
+            "source": "Google Play Store",
             "status": "Error",
             "feasibility": "Low",
-            "details": f"请求发生异常: {str(e)}"
+            "details": f"调用 Google Play Scraper 库发生异常: {str(e)}"
         }
 
-def test_trustpilot_reviews(domain="www.amazon.com"):
+def test_steam_reviews(app_id="292030") -> dict:
     """
-    测试抓取 Trustpilot 商家评论的可行性。
-    Trustpilot 包含结构化的 JSON-LD 标签，方便提取，但也部署了 Cloudflare。
+    测试通过 Steam Store Reviews API 获取玩家评测的可行性。
+    Test the feasibility of fetching player reviews via the Steam Store Reviews API.
     
-    参数:
-        domain (str): 被评价的商家域名。
+    参数/Parameters:
+        app_id: 游戏 App ID / Game App ID
         
-    返回:
-        dict: 可行性评估字典。
+    返回/Returns:
+        dict: 可行性测试结果字典 / Dict of feasibility test results
     """
-    url = f"https://www.trustpilot.com/review/{domain}"
-    print(f"\n[测试 4] 正在测试 Trustpilot 爬虫可行性 (商家: {domain})...")
+    url = f"https://store.steampowered.com/appreviews/{app_id}?json=1&num_per_page=10"
+    print(f"\n[测试 - Steam Reviews] 正在请求 Steam API / Requesting Steam Store Reviews API...")
     print(f"目标 URL: {url}")
     
     try:
         response = requests.get(url, headers=HEADERS, timeout=10)
-        print(f"响应状态码: {response.status_code}")
+        if response.status_code == 200:
+            data = response.json()
+            raw_reviews = data.get("reviews", [])
+            if raw_reviews:
+                sample = raw_reviews[0]
+                rating = "Recommended (Positive)" if sample.get("voted_up") else "Not Recommended (Negative)"
+                content = sample.get("review", "").strip()[:50] + "..."
+                return {
+                    "source": "Steam Game Reviews",
+                    "status": "Success",
+                    "feasibility": "High",
+                    "details": f"成功获取到 {len(raw_reviews)} 条玩家评论。自带情绪标签: {rating}, 评测内容: {content}"
+                }
+            return {
+                "source": "Steam Game Reviews",
+                "status": "Success (Empty)",
+                "feasibility": "Medium",
+                "details": "API 响应正常，但未查找到玩家评测记录。"
+            }
+        return {
+            "source": "Steam Game Reviews",
+            "status": f"HTTP {response.status_code}",
+            "feasibility": "Low",
+            "details": f"API 返回非 200 响应状态码: {response.status_code}"
+        }
+    except Exception as e:
+        return {
+            "source": "Steam Game Reviews",
+            "status": "Error",
+            "feasibility": "Low",
+            "details": f"网络请求异常: {str(e)}"
+        }
+
+def test_wordpress_reviews(plugin_name="akismet") -> dict:
+    """
+    测试通过 WordPress Plugin XML RSS 获取用户评测的可行性。
+    Test the feasibility of fetching WordPress plugin reviews via the Plugin support XML RSS Feed.
+    
+    参数/Parameters:
+        plugin_name: 插件标识名称 / Plugin slug name
         
+    返回/Returns:
+        dict: 可行性测试结果字典 / Dict of feasibility test results
+    """
+    url = f"https://wordpress.org/support/plugin/{plugin_name}/reviews/feed/"
+    print(f"\n[测试 - WordPress] 正在请求 RSS Feed 接口 / Requesting WordPress Plugin RSS Feed...")
+    print(f"目标 URL: {url}")
+    
+    try:
+        response = requests.get(url, headers=HEADERS, timeout=10)
         if response.status_code == 200:
             soup = BeautifulSoup(response.content, "html.parser")
-            
-            # 检测是否被 Cloudflare 拦截
-            if "cloudflare" in response.text.lower() or "challenge-platform" in response.text.lower():
+            items = soup.find_all("item")
+            if items:
+                sample = items[0]
+                title = sample.find("title").text.strip() if sample.find("title") else "No Title"
+                # 正则匹配标题里的星级
+                # Match rating in title via regex
+                rating_match = re.search(r"(\d)/5 stars", title)
+                rating = rating_match.group(1) if rating_match else "N/A"
+                
+                desc_el = sample.find("description")
+                content = BeautifulSoup(desc_el.text, "html.parser").text.strip()[:50] + "..." if desc_el else "No Content"
+                
                 return {
-                    "source": "Trustpilot Scraper",
-                    "status": "Blocked (Cloudflare)",
-                    "feasibility": "Low",
-                    "details": "Trustpilot 启用了 Cloudflare 人机验证防护。"
-                }
-            
-            # 尝试直接解析 JSON-LD 结构化数据
-            json_ld_script = soup.find("script", type="application/ld+json")
-            if json_ld_script:
-                return {
-                    "source": "Trustpilot Scraper",
+                    "source": "WordPress Plugins",
                     "status": "Success",
                     "feasibility": "High",
-                    "details": "成功在页面中找到并解析出 JSON-LD 结构化数据。"
+                    "details": f"成功读取到 {len(items)} 条 XML 用户评论。提取评分: {rating}, 标题: {title}, 正文: {content}"
                 }
-            
-            # 备用方案：解析 HTML 中的 <article> 标签
-            reviews = soup.find_all("article")
-            if reviews:
-                return {
-                    "source": "Trustpilot Scraper",
-                    "status": "Success (HTML)",
-                    "feasibility": "Medium-High",
-                    "details": f"在 HTML 结构中成功匹配到 {len(reviews)} 个评论标签。"
-                }
-            
             return {
-                "source": "Trustpilot Scraper",
-                "status": "No reviews found",
-                "feasibility": "Low-Medium",
-                "details": "页面已成功加载，但未解析出评论元素。"
+                "source": "WordPress Plugins",
+                "status": "Success (Empty)",
+                "feasibility": "Medium",
+                "details": "XML 解析成功，但未在 RSS 中匹配到 item 节点。"
             }
-        else:
-            return {
-                "source": "Trustpilot Scraper",
-                "status": f"HTTP {response.status_code}",
-                "feasibility": "Low",
-                "details": f"服务器返回了非 200 状态码: {response.status_code}。"
-            }
+        return {
+            "source": "WordPress Plugins",
+            "status": f"HTTP {response.status_code}",
+            "feasibility": "Low",
+            "details": f"接口返回非 200 响应状态码: {response.status_code}"
+        }
     except Exception as e:
         return {
-            "source": "Trustpilot Scraper",
+            "source": "WordPress Plugins",
+            "status": "Error",
+            "feasibility": "Low",
+            "details": f"网络请求异常: {str(e)}"
+        }
+
+# ==========================================
+# 2. 受阻评论源测试函数 (Blocked/Restricted Sources)
+# ==========================================
+
+def test_amazon_reviews(asin="B08N5WRWNW") -> dict:
+    """
+    测试亚马逊用户评价抓取的可行性（易触发 CAPTCHA）。
+    Test the feasibility of fetching Amazon reviews (prone to CAPTCHA blocking).
+    """
+    url = f"https://www.amazon.com/dp/{asin}"
+    print(f"\n[测试 - Amazon] 发送 HTTP 请求测试 / Testing Amazon product page access...")
+    try:
+        response = requests.get(url, headers=HEADERS, timeout=10)
+        if response.status_code == 200:
+            if "captcha" in response.text.lower() or "robot" in response.text.lower():
+                return {
+                    "source": "Amazon",
+                    "status": "Blocked (CAPTCHA)",
+                    "feasibility": "Low",
+                    "details": "亚马逊安全机制拦截，重定向到了人机图形验证码页面。"
+                }
+            return {
+                "source": "Amazon",
+                "status": "Success",
+                "feasibility": "Medium-Low",
+                "details": "成功获取，但在定时采集时极易触发拦截。"
+            }
+        return {
+            "source": "Amazon",
+            "status": f"HTTP {response.status_code}",
+            "feasibility": "Low",
+            "details": f"被亚马逊网关拦截阻断，状态码: {response.status_code}"
+        }
+    except Exception as e:
+        return {
+            "source": "Amazon",
             "status": "Error",
             "feasibility": "Low",
             "details": f"请求发生异常: {str(e)}"
         }
 
+def test_bestbuy_reviews(sku="5721600") -> dict:
+    """
+    测试百思买评论页面抓取的可行性（易被 Akamai 网关阻断超时）。
+    Test the feasibility of fetching Best Buy reviews (prone to Akamai gateway timeouts).
+    """
+    url = f"https://www.bestbuy.com/site/reviews/{sku}"
+    print(f"\n[测试 - Best Buy] 发送 HTTP 请求测试 / Testing Best Buy reviews access...")
+    try:
+        response = requests.get(url, headers=HEADERS, timeout=10)
+        if response.status_code == 200:
+            return {
+                "source": "Best Buy",
+                "status": "Success",
+                "feasibility": "Medium-Low",
+                "details": "当前成功访问，但存在高级 Akamai 安全网关防护。"
+            }
+        return {
+            "source": "Best Buy",
+            "status": f"HTTP {response.status_code}",
+            "feasibility": "Low",
+            "details": f"被 Akamai 安全网关阻断，状态码: {response.status_code}"
+        }
+    except Exception as e:
+        return {
+            "source": "Best Buy",
+            "status": "Blocked (Timeout)",
+            "feasibility": "Low",
+            "details": f"请求连接发生超时或重连失败: {str(e)}"
+        }
+
+def test_reddit_comments(subreddit="appliances") -> dict:
+    """
+    测试 Reddit 板块公共评论 JSON 接口的可行性（易触发 403 封禁）。
+    Test the feasibility of Reddit public JSON feed access (prone to HTTP 403 bans).
+    """
+    url = f"https://www.reddit.com/r/{subreddit}/comments.json"
+    print(f"\n[测试 - Reddit] 发送 HTTP 请求测试 / Testing Reddit JSON Feed access...")
+    try:
+        reddit_headers = {"User-Agent": "python:sentiment-scraper-test:v1.0 (by /u/aric2)"}
+        response = requests.get(url, headers=reddit_headers, timeout=10)
+        if response.status_code == 200:
+            return {
+                "source": "Reddit",
+                "status": "Success",
+                "feasibility": "Medium-Low",
+                "details": "获取正常，但 Reddit 极其频繁地限制非代理 IP 访问。"
+            }
+        return {
+            "source": "Reddit",
+            "status": f"Blocked (HTTP {response.status_code})",
+            "feasibility": "Low",
+            "details": f"被 Reddit 板块频控机制封锁，状态码: {response.status_code}"
+        }
+    except Exception as e:
+        return {
+            "source": "Reddit",
+            "status": "Error",
+            "feasibility": "Low",
+            "details": f"请求发生异常: {str(e)}"
+        }
+
+def test_trustpilot_reviews(domain="www.amazon.com") -> dict:
+    """
+    测试 Trustpilot 评分页面抓取的可行性（CF 防护盾）。
+    Test the feasibility of Trustpilot reviews page access (Cloudflare shield).
+    """
+    url = f"https://www.trustpilot.com/review/{domain}"
+    print(f"\n[测试 - Trustpilot] 发送 HTTP 请求测试 / Testing Trustpilot access...")
+    try:
+        response = requests.get(url, headers=HEADERS, timeout=10)
+        if response.status_code == 200:
+            if "cloudflare" in response.text.lower() or "challenge-platform" in response.text.lower():
+                return {
+                    "source": "Trustpilot",
+                    "status": "Blocked (Cloudflare)",
+                    "feasibility": "Low",
+                    "details": "Trustpilot 启用了 Cloudflare 人机安全质询防护。"
+                }
+            return {
+                "source": "Trustpilot",
+                "status": "Success",
+                "feasibility": "Medium-Low",
+                "details": "当前获取成功，但 Cloudflare 盾可能随机触发。"
+            }
+        return {
+            "source": "Trustpilot",
+            "status": f"Blocked (HTTP {response.status_code})",
+            "feasibility": "Low",
+            "details": f"服务器拒绝请求或安全过滤，状态码: {response.status_code}"
+        }
+    except Exception as e:
+        return {
+            "source": "Trustpilot",
+            "status": "Error",
+            "feasibility": "Low",
+            "details": f"请求发生异常: {str(e)}"
+        }
+
+# ==========================================
+# 3. 脚本主入口执行流程
+# ==========================================
+
 def main():
-    print("="*60)
-    print("正在启动数据源可行性测试脚本...")
-    print("="*60)
+    print("="*80)
+    print("正在启动数据源可行性测试脚本 (v2.0)... / Launching feasibility test script...")
+    print("="*80)
     
     results = []
     
-    # 1. 测试亚马逊 (产品 ASIN: B08N5WRWNW)
-    results.append(test_amazon_reviews("B08N5WRWNW"))
-    time.sleep(2)
+    # 依次测试所有可行的 4 个源
+    # Test all 4 feasible sources sequentially
+    results.append(test_app_store_reviews())
+    time.sleep(1)
+    results.append(test_play_store_reviews())
+    time.sleep(1)
+    results.append(test_steam_reviews())
+    time.sleep(1)
+    results.append(test_wordpress_reviews())
+    time.sleep(1)
     
-    # 2. 测试苹果 App Store (应用 ID: 284882215)
-    results.append(test_app_store_reviews("284882215"))
-    time.sleep(2)
+    # 依次测试 4 个受阻的源以记录状态
+    # Test all 4 blocked sources sequentially to record status
+    results.append(test_amazon_reviews())
+    time.sleep(1)
+    results.append(test_bestbuy_reviews())
+    time.sleep(1)
+    results.append(test_reddit_comments())
+    time.sleep(1)
+    results.append(test_trustpilot_reviews())
     
-    # 3. 测试 Reddit (版块: appliances)
-    results.append(test_reddit_comments("appliances"))
-    time.sleep(2)
+    print("\n" + "="*80)
+    print("数据源可行性评估结果汇总报告 / Data Source Feasibility Report Summary")
+    print("="*80)
+    print(f"{'数据源 (Source)':<25} | {'状态 (Status)':<22} | {'可行性 (Feasibility)':<15}")
+    print("-"*80)
     
-    # 4. 测试 Trustpilot (商家: www.amazon.com)
-    results.append(test_trustpilot_reviews("www.amazon.com"))
-    
-    print("\n" + "="*60)
-    print("数据源可行性测试汇总报告")
-    print("="*60)
-    print(f"{'数据源 (Source)':<22} | {'状态 (Status)':<25} | {'可行性 (Feasibility)':<20}")
-    print("-"*72)
-    # 优先显示 Feasibility 较高的选项
+    # 将测试结果按照可行性由高到低排序输出
+    # Sort results by feasibility status from high to low for output
     for res in sorted(results, key=lambda x: "High" in x['feasibility'] or "Medium" in x['feasibility'], reverse=True):
-        print(f"{res['source']:<22} | {res['status']:<25} | {res['feasibility']:<20}")
-        print(f"  └ 详细信息: {res['details']}")
-    print("="*60)
+        print(f"{res['source']:<25} | {res['status']:<22} | {res['feasibility']:<15}")
+        print(f"  └ 详细信息 / Details: {res['details']}")
+    print("="*80)
 
 if __name__ == "__main__":
     main()
