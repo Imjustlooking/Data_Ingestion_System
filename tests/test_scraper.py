@@ -2,6 +2,12 @@ import unittest
 from unittest.mock import patch, MagicMock
 import requests
 import json
+import sys
+import os
+
+# 将当前脚本所在的目录（即 tests/ 目录）添加到 sys.path 中，以确保能够正确导入同级目录下的 test_sources 模块。
+# Add the current script's directory (i.e., 'tests/' directory) to sys.path to ensure that the sibling 'test_sources' module can be imported properly.
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 # 导入被测试的模块函数
 from test_sources import (
