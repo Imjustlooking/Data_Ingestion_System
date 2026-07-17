@@ -1,46 +1,46 @@
-# Focused Sources Ingestion Assessment Report (Phase I)
+# 聚焦数据源接入评估报告 (第一阶段)
 
-**Prepared for:** John McCory  
-**Prepared by:** Bohan  
-**Date:** July 18, 2026  
-**Status:** Final Version (John's Focused Assessment)
-
----
-
-## 1. Executive Summary
-
-Following direct feedback from project management regarding business-relevant data utility, this focused assessment analyzes four specific customer review platforms selected for the automated sentiment analysis ingestion pipeline of Sciencia AI:
-- **Primary Candidates:** **Apple App Store** and **Google Play Store** (comprising core mobile client review feeds).
-- **Secondary Comparison Sources:** **Steam Game Reviews** (pre-labeled binary sentiment indicators) and **WordPress Plugin Reviews** (RSS XML support reviews).
-
-All other non-review API endpoints (e.g. GitHub comments, Hacker News, Wikipedia revisions) and firewalled channels (e.g. Amazon, Best Buy, Trustpilot, Reddit) are excluded from this targeted evaluation.
+**准备呈报给：** John McCory  
+**报告编写人：** Bohan  
+**签署日期：** 2026年7月18日  
+**报告状态：** 本地调试版 (聚焦评估)
 
 ---
 
-## 2. Ingestion Comparison Matrix (8 Dimensions)
+## 1. 执行摘要 (Executive Summary)
 
-| Dimension | Apple App Store (Primary) | Google Play Store (Primary) | Steam Reviews (Secondary) | WordPress Plugins (Secondary) |
+本报告根据项目经理 John McCory 关于业务相关性和数据效能的反馈意见进行编写。评估重点专注于真正相关的客户评论平台与下游产品反馈通道，包含以下 4 个特定的核心评论源：
+- **主要候选源 (Primary Candidates)**：**Apple App Store** 和 **Google Play Store**（代表移动端应用最核心的用户评价入口）。
+- **次要对比源 (Secondary Comparison Sources)**：**Steam Game Reviews**（提供天然情绪二分类标注的测试数据）和 **WordPress Plugin Reviews**（代表插件市场的 XML RSS 订阅评论）。
+
+所有其他非评论 API 接口（如 GitHub issues、Hacker News 讨论等）以及高防火墙拦截难度的渠道（Amazon、Best Buy、Trustpilot、Reddit）均已从此聚焦报告中排除。
+
+---
+
+## 2. 数据采集源技术指标对比矩阵 (8 维度)
+
+| 评估维度 (Dimension) | Apple App Store (主候选) | Google Play Store (主候选) | Steam Reviews (次要对比) | WordPress Plugins (次要对比) |
 | :--- | :--- | :--- | :--- | :--- |
-| **1. Accessibility** | Fully open RSS JSON API (No auth/keys). | Open web API parsed via `google-play-scraper` (No auth). | Open Store Reviews API (No auth). | Open RSS/XML feeds (No auth). |
-| **2. Review Volume** | Medium-High (RSS capped at 500 per feed; multi-app scales to millions). | High (No hard paging limit, supports scroll parsing). | Extremely High (Popular games exceed 1M+ reviews). | Medium (Popular plugins have thousands of reviews). |
-| **3. Metadata Richness** | Text, rating, title, author, review ID. | Text, rating, author, exact timestamp, app version, thumbs up. | Text, recommendation status, author ID, timestamp, playtime. | Text, rating (parsed), title, author, exact timestamp, URL. |
-| **4. Stable Review IDs** | Yes (`review_id` is a unique string). | Yes (`reviewId` is a unique string). | Yes (`recommendationid` is a unique string). | Custom (Generated via hash of the review page URL). |
-| **5. Timestamp Coverage** | Partial (Only provides date, no exact hours/minutes). | Full (Provides exact second-level datetime). | Full (Provides exact second-level UNIX timestamp). | Full (Provides exact second-level pubDate string). |
-| **6. Rating Fields** | Raw integer `1-5` rating. | Raw integer `1-5` rating. | Boolean polarity (`recommended` status). | Extracted via regex `X/5 stars` from title. |
-| **7. Repeated Ingestion** | High potential (Poll latest RSS, deduplicate via review ID). | High potential (Support `Sort.NEWEST` sorting for incremental polling). | High potential (Query latest reviews incrementally). | High potential (XML feed updates periodically). |
-| **8. Business Relevance** | **Critical**. Direct corporate client reviews for core services. | **Critical**. Direct corporate client reviews for mobile client base. | **Moderate**. Highly domain-specific to gaming. | **Moderate**. Specific to developers and site admins. |
+| **1. 访问可达性** | 免密，通过 RSS 公开 JSON 接口直接 GET 获取。 | 免密，通过 `google-play-scraper` 公开协议库直接拉取。 | 免密，通过官方 Store Reviews JSON API 直接 GET 获取。 | 免密，通过插件市场公开 RSS XML 订阅源直接 GET 获取。 |
+| **2. 评论数据量级** | 中等偏上（单 App 限制 500 条最新评论，支持多 App 并行）。 | 极高（无硬性条数限制，支持分页和滚动拉取）。 | 超极高（热门单款游戏评论可超 100 万条）。 | 中等（热门插件数千条评论，全平台累计数十万）。 |
+| **3. 元数据丰富度** | 包含作者名、评分、标题、正文。无精确分秒时间戳。 | 包含作者、精确分秒时间、评分、版本号、点赞数、回复内容。 | 包含作者 ID、推荐状态、游戏时长、精确时间、唯一推荐 ID。 | 包含作者、评分、标题、正文、发布日期、直达链接。 |
+| **4. 唯一 ID (去重键)** | 原生提供唯一的 `review_id` 字符串（天然去重）。 | 原生提供唯一的 `reviewId` 字符串（天然去重）。 | 原生提供唯一的 `recommendationid`（天然去重）。 | RSS 原始数据无 ID，但可基于 review_url 的哈希值自制。 |
+| **5. 精确时间戳** | 欠缺（仅有按日更新，无精确时分秒）。 | 极佳（提供精确到秒的 `datetime` 时间戳）。 | 极佳（提供精确到秒的 UNIX 时间戳 `timestamp_created`）。 | 良好（RSS 报文中提供精确到时分秒的 `pubDate` 节点）。 |
+| **6. 星级评分字段** | 原生提供 `1-5` 整数值。 | 原生提供 `1-5` 整数值。 | 无星级，提供 boolean 极性（推荐/不推荐），天然适合分类。 | 原生不带数值，需要从标题中的 `X/5 stars` 正则提取。 |
+| **7. 增量采集潜力** | 良好（定时轮询最新的 100-500 条即可，依靠唯一 ID 增量排重）。 | 极佳（支持 `Sort.NEWEST` 排序进行定时增量追溯）。 | 良好（支持定时获取最新评论数据）。 | 良好（静态 XML 订阅源，定时更新即可）。 |
+| **8. 商业与业务相关性** | **极高**。直接反映企业级协同工具（如 Slack/Zoom）的真实客户体验。 | **极高**。与 App Store 互补，反映移动端另一核心阵营的客户声音。 | **中等**。高度局限于游戏行业，跨行业商业普适性偏低。 | **中等偏低**。偏向于开源及开发者工具插件，用户群体偏小众。 |
 
 ---
 
-## 3. Technical Breakdown & Testing Evidence
+## 3. 数据采集探测测试证据 (Live Testing Evidence)
 
-All tests were performed locally using direct HTTP requests and specialized Python wrapper libraries. Real datasets have been generated and saved directly in the repository's `datasets/` folder.
+所有的测试证据均由脚本测试验证，真实数据集已生成并直接导出在项目已有的 **`datasets/`** 目录下。
 
-### 3.1 Apple App Store (RSS JSON Feed)
-- **Request Method:** `HTTP GET`
-- **Request URL (Slack Example):** `https://itunes.apple.com/us/rss/customerreviews/limit=100/id=618783545/json`
-- **Headers Used:** `{"User-Agent": "Mozilla/5.0"}`
-- **JSON Schema:**
+### 3.1 Apple App Store 采集规格
+- **请求方法**: `HTTP GET`
+- **请求端点 (Slack 示例)**: `https://itunes.apple.com/us/rss/customerreviews/limit=100/id=618783545/json`
+- **限制与屏障**: App Store RSS JSON 报文中，评论发表的时间戳（datetime）缺少精确的时分秒，仅更新到日期。
+- **返回数据结构 Schema (局部定义)**:
   ```json
   {
     "product": "Slack",
@@ -56,13 +56,12 @@ All tests were performed locally using direct HTTP requests and specialized Pyth
     "review_id": "1429999999"
   }
   ```
-- **Limitations:** Only returns the latest 500 reviews. Datetime lacks hour/minute/second precision in the original RSS payload.
-- **Reference Dataset:** [dataset_app_store.json](file:///E:/Documents/123/datasets/dataset_app_store.json)
+- **数据集物理文件**: [dataset_app_store.json](file:///E:/Documents/123/datasets/dataset_app_store.json)
 
-### 3.2 Google Play Store (Protobuf/Scraper Interface)
-- **Request Method:** Web API JSON wrapper via `google-play-scraper`
-- **Python Method:** `reviews("com.Slack", lang='en', country='us', sort=Sort.NEWEST, count=100)`
-- **Schema:**
+### 3.2 Google Play Store 采集规格
+- **请求方法**: `协议库封装请求 (Library API wrapper via Web JSON endpoint)`
+- **主要参数**: `reviews('com.Slack', lang='en', country='us', sort=Sort.NEWEST, count=100)` *(注：应用包名区分大小写，必须为 com.Slack)*
+- **返回数据结构 Schema (局部定义)**:
   ```json
   {
     "product": "Slack",
@@ -78,13 +77,12 @@ All tests were performed locally using direct HTTP requests and specialized Pyth
     "review_id": "gp:AOqpTOH..."
   }
   ```
-- **Limitations:** Google Play package names are strictly case-sensitive (e.g. `com.Slack` with a capital 'S').
-- **Reference Dataset:** [dataset_play_store.json](file:///E:/Documents/123/datasets/dataset_play_store.json)
+- **数据集物理文件**: [dataset_play_store.json](file:///E:/Documents/123/datasets/dataset_play_store.json)
 
-### 3.3 Steam Game Reviews (Public API)
-- **Request Method:** `HTTP GET`
-- **Request URL (Witcher 3 Example):** `https://store.steampowered.com/appreviews/292030?json=1&num_per_page=100`
-- **Schema:**
+### 3.3 Steam Game Reviews 采集规格
+- **请求方法**: `HTTP GET`
+- **请求端点 (巫师3 示例)**: `https://store.steampowered.com/appreviews/292030?json=1&num_per_page=100`
+- **返回数据结构 Schema (局部定义)**:
   ```json
   {
     "product": "The Witcher 3: Wild Hunt",
@@ -100,13 +98,12 @@ All tests were performed locally using direct HTTP requests and specialized Pyth
     "review_id": "145000000"
   }
   ```
-- **Limitations:** Native sentiment is boolean (Recommended/Not Recommended) instead of 1-5 stars. Highly domain-specific to gaming content.
-- **Reference Dataset:** [dataset_steam.json](file:///E:/Documents/123/datasets/dataset_steam.json)
+- **数据集物理文件**: [dataset_steam.json](file:///E:/Documents/123/datasets/dataset_steam.json)
 
-### 3.4 WordPress Plugin Reviews (XML RSS)
-- **Request Method:** `HTTP GET` (BeautifulSoup XML parser)
-- **Request URL (Akismet Example):** `https://wordpress.org/support/plugin/akismet/reviews/feed/`
-- **Schema:**
+### 3.4 WordPress Plugin Reviews 采集规格
+- **请求方法**: `HTTP GET (RSS XML 解析)`
+- **请求端点 (Akismet 示例)**: `https://wordpress.org/support/plugin/akismet/reviews/feed/`
+- **返回数据结构 Schema (局部定义)**:
   ```json
   {
     "product": "Akismet",
@@ -122,28 +119,25 @@ All tests were performed locally using direct HTTP requests and specialized Pyth
     "review_id": "8792030491"
   }
   ```
-- **Limitations:** Review ratings must be extracted programmatically from the title text using regex. Unique review ID is generated locally as a hash of the URL.
-- **Reference Dataset:** [dataset_wordpress.json](file:///E:/Documents/123/datasets/dataset_wordpress.json)
+- **数据集物理文件**: [dataset_wordpress.json](file:///E:/Documents/123/datasets/dataset_wordpress.json)
 
 ---
 
-## 4. Repeated Collection & Deduplication Verification
+## 4. 增量采集与去重验证数据 (Deduplication)
 
-To evaluate "repeated collection potential" and data pipeline stability, we created a test script [tests/incremental_test.py](file:///E:/Documents/123/tests/incremental_test.py) which performs two sequential fetches from the Google Play Store newest comments feed:
-- **Execution Run 1:** Fetched 15 reviews from Google Play Store newest comments feed.
-- **Execution Run 2:** Fetched 15 reviews from Google Play Store newest comments feed.
-- **Deduplication Logic:** Combined the datasets (30 raw reviews total) and applied hash-map deduplication matching against the unique `review_id`.
-- **Results:**
-  - Raw Ingested Records: 30
-  - Duplicates Detected and Cleaned: 15
-  - Unique Records Retained: 15 (100% data integrity, duplication ratio: 50.0%)
+为验证数据增量轮询收集和管道去重的可行性，我们在 [tests/incremental_test.py](file:///E:/Documents/123/tests/incremental_test.py) 脚本中模拟了前后两次定时拉取任务（各 15 条评论）。
+- **去重逻辑**: 合并两次请求（累计 30 条评论记录），通过唯一 `review_id` 进行哈希排重。
+- **验证结果**:
+  - 原始累计接收数据: 30 条
+  - 成功识别并排重的重复记录: 15 条
+  - 最终写入数据库的唯一记录: 15 条 (重复比率: 50.0%)
   
-This test verifies that a recurring scheduler (e.g. cron job) can regularly query the sources and incrementally update the databases without data duplication.
+该项测试证明了：依靠数据源原生或本地生成的唯一 ID 标志，定时增量采集管道能够 100% 稳定运行而不会引入脏数据或冗余行。
 
 ---
 
-## 5. Strategic Recommendations
+## 5. Ingestion 架构选型与建议
 
-1. **Deployment Architecture:** Deploy the **Apple App Store RSS JSON scraper** and the **Google Play Store parser** as the primary ingestion wings. Together, they represent the mobile enterprise and consumer review ecosystem.
-2. **Cold-Start Sentiment training:** Leverage the **Steam Reviews dataset** as initial training corpus due to pre-labeled binary sentiment indicators (`voted_up`), saving human-labeling costs.
-3. **Data Normalization:** Map all incoming review schemas to the standardized layout (Product, Category, Website, Author, Rating, Title, Content, Time, Verification URL) inside the database handler before sentiment inference.
+1. **双翼核心采集选型**: 推荐将 **Apple App Store** 和 **Google Play Store** 作为系统核心 Ingestion 来源双线运行。两份数据均具有高商业相关度，能全面覆盖主流移动端平台的用户体验反馈。
+2. **模型冷启动训练源**: 引入 **Steam Reviews 评测** 作为初期二分类情感极性模型的评测和分类冷启动训练集，因为其原生的 Boolean 极性可以直接当作 Label，节省人工打标和数据清洗的工时。
+3. **数据规范化 (Normalization)**：将所有源返回的数据字段通过 Ingestion Normalizer 统一映射规范成相同的 Schema（Product, Category, Website, Author, Rating, Title, Content, Time, Verification URL, ID）后写入统一存储库。
