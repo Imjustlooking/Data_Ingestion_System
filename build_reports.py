@@ -118,124 +118,124 @@ def set_document_margins(doc):
         section.right_margin = Inches(1)
 
 # ----------------------------------------------------
-# 2. Markdown 报告内容定义 (中文字面文本)
-# 2. Markdown Report Content Definitions
+# 2. Markdown 报告内容定义 (英文最终版)
+# 2. Markdown Report Content Definitions (English Final version)
 # ----------------------------------------------------
 
-FEASIBILITY_REPORT_MD = """# 数据源爬取可行性与技术规格报告 (第一阶段)
+FEASIBILITY_REPORT_MD = """# Data Ingestion Feasibility Report (Phase I)
 
-本报告评估了 10 个用于自动化情感分析数据管道的候选数据源。评估的核心指标包括：免身份验证可达性、数据结构稳定性、数据规模、访问速率限制以及安全合规性（如验证码、Akamai/Cloudflare 拦截等）。
+This report evaluates 10 potential review data sources for the automated sentiment analysis ingestion pipeline based on key criteria: public accessibility (no authentication/keys), structural stability, volume, rate limiting, and compliance (no CAPTCHA or IP blocking).
 
 ---
 
-## 1. 爬取可行性与技术指标汇总表
+## 1. Feasibility Matrix
 
-| 目标网站 (Website) | 可行性 (Feasibility) | 真实测试结果 (Live Test Status) | 预估最大数据规模 (Max Volume) | 预估爬取速率 (Ingestion Speed) | 数据集 |
+| Data Source | Feasibility | Live Test Status | Estimated Max Volume | Scraping Speed | Dataset |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Apple App Store** | **可行** | 成功获取 49 条真实评论。 | 单个 App 最多 500 条 (RSS 限制)；全平台累计达百万级 | 极快 (~100 条/秒) | [dataset_app_store.json](file:///E:/Documents/123/datasets/dataset_app_store.json) |
-| **GitHub Comments** | **可行** | 成功获取 100 条 Issues/PR 评论反馈。 | 软件开发公开反馈；全平台累计上十亿条评论 | 快速 (~50 条/秒) | [dataset_github.json](file:///E:/Documents/123/datasets/dataset_github.json) |
-| **Hacker News** | **可行** | 成功获取 100 条最新技术评论吐槽。 | 科技社区讨论；累计历史数据可达数千万级 | 极快 (~100 条/秒) | [dataset_hn.json](file:///E:/Documents/123/datasets/dataset_hn.json) |
-| **Steam Reviews** | **可行** | 成功获取 100 条游戏玩家推荐评测。 | 游戏评测；热门游戏单款百万，平台累计上亿 | 极快 (~100 条/秒) | [dataset_steam.json](file:///E:/Documents/123/datasets/dataset_steam.json) |
-| **Wikipedia Edits** | **可行** | 成功获取 50 条词条历史修改备注。 | 词条每一次修改备注，可追溯上亿条日志信息 | 快速 (~60 条/秒) | [dataset_wikipedia.json](file:///E:/Documents/123/datasets/dataset_wikipedia.json) |
-| **WordPress Plugins** | **可行** | 成功获取 30 条插件评分评测。 | 插件市场评论；全平台累计数十万条 | 快速 (~30 条/秒) | [dataset_wordpress.json](file:///E:/Documents/123/datasets/dataset_wordpress.json) |
-| **Reddit** | **被限流拦截** | HTTP 状态码异常: 403。 | 版块舆情发贴评论；总量达亿级 | 极快 (但容易遭 IP 速率限制封锁) | 无占位/无文件 |
-| **Amazon** | **被限流拦截** | HTTP 状态码异常: 404 (CAPTCHA)。 | 商品详情页评价；全站数十亿条 | 极慢 (需住宅 IP 代理绕过) | 无占位/无文件 |
-| **Best Buy** | **被限流拦截** | 连接超时 (Akamai 拦截)。 | 热门数码单品数万条，全站数百万条 | 极慢 (高危封禁 IP) | 无占位/无文件 |
-| **Trustpilot** | **被限流拦截** | HTTP 状态码异常: 403 (CF 拦截)。 | 商家品牌评价；全平台各类商家数亿条 | 较慢 (需使用 Selenium/Playwright 绕过) | 无占位/无文件 |
+| **Apple App Store** | **Feasible** | 49 reviews ingested | 500 per app (RSS limit); Millions total | Fast (~100/sec) | [dataset_app_store.json](file:///E:/Documents/123/datasets/dataset_app_store.json) |
+| **GitHub Comments** | **Feasible** | 100 comments ingested | Millions across public repositories | Medium (~50/sec) | [dataset_github.json](file:///E:/Documents/123/datasets/dataset_github.json) |
+| **Hacker News** | **Feasible** | 100 comments ingested | Millions of tech-related comments | Fast (~100/sec) | [dataset_hn.json](file:///E:/Documents/123/datasets/dataset_hn.json) |
+| **Steam Reviews** | **Feasible** | 100 reviews ingested | Over 100M total across platform | Fast (~100/sec) | [dataset_steam.json](file:///E:/Documents/123/datasets/dataset_steam.json) |
+| **Wikipedia Edits** | **Feasible** | 50 comments ingested | Millions of revision comments | Medium (~60/sec) | [dataset_wikipedia.json](file:///E:/Documents/123/datasets/dataset_wikipedia.json) |
+| **WordPress Plugins** | **Feasible** | 30 reviews ingested | Hundreds of thousands total reviews | Medium (~30/sec) | [dataset_wordpress.json](file:///E:/Documents/123/datasets/dataset_wordpress.json) |
+| **Reddit** | **Blocked** | HTTP 403 (Rate Limited) | Billions across subreddits | Fast (high ban risk) | None (No placeholders) |
+| **Amazon** | **Blocked** | HTTP 404 (Anti-bot CAPTCHA) | Billions of product reviews | Extremely slow | None (No placeholders) |
+| **Best Buy** | **Blocked** | Read timed out (Akamai Firewall) | Millions of product reviews | Extremely slow | None (No placeholders) |
+| **Trustpilot** | **Blocked** | HTTP 403 (Cloudflare Shield) | Hundreds of millions total | Slow | None (No placeholders) |
 
 ---
 
-## 2. 可行数据源技术分析
+## 2. Technical Breakdown of Feasible Sources
 
 ### 1. Apple App Store (RSS JSON)
-- **Ingestion 方式**: 官方公开 RSS 订阅源接口。
-- **技术优势**: 格式为纯净 of JSON 报文，无需进行网页 HTML DOM 解析。原生返回了唯一的 `review_id`（利于增量去重）、评分 (1-5)、作者及正文，调用频率限制非常宽松。
-- **验证链接**: [Apple App Store 详情页](https://apps.apple.com/us/app/slack/id618783545)
+- **Ingestion Method**: Public RSS API (`https://itunes.apple.com/us/rss/customerreviews/...`)
+- **Strengths**: Fully open, returns structured JSON. Includes fixed review IDs (ideal for deduplication), ratings (1-5), author, and body. Very loose rate limiting.
+- **Verification Page**: [App Store Slack Link](https://apps.apple.com/us/app/slack/id618783545)
 
 ### 2. GitHub Comments
-- **Ingestion 方式**: 官方公开 REST API 接口。
-- **技术优势**: 评论文本质量高，拥有精确的 ISO 格式修改时间戳和独立评论链接。未授权限流为 60次/小时，如果加入简单的开发者 Token 可以扩展至 5000次/小时。
-- **验证链接**: [GitHub Issues 页面](https://github.com/django/django/issues)
+- **Ingestion Method**: Public REST API (`https://api.github.com/repos/...`)
+- **Strengths**: High quality text, accurate ISO timestamps, and user handles. Public rate limit is 60 req/hr (5000/hr if authenticated with a simple token).
+- **Verification Page**: [Django Issues Link](https://github.com/django/django/issues)
 
-### 3. Hacker News Comments
-- **Ingestion 方式**: 官方公共 Algolia 索引 Search API。
-- **技术优势**: 完全免密访问，响应延迟极低。非常适合针对科技界、互联网产品以及开发者进行特定话题的情感倾向及舆情分析。
-- **验证链接**: [Hacker News 最新评论](https://news.ycombinator.com/newcomments)
+### 3. Hacker News Comments (Algolia API)
+- **Ingestion Method**: Algolia Search API (`https://hn.algolia.com/api/v1/...`)
+- **Strengths**: Completely open, ultra-fast index search. Excellent for tech/product feedback sentiment analysis.
+- **Verification Page**: [HN Comments Link](https://news.ycombinator.com/newcomments)
 
 ### 4. Steam Game Reviews
-- **Ingestion 方式**: 官方公开 App 评测 API 接口。
-- **技术优势**: 原生包含了 `voted_up` 字段（玩家“推荐”或“不推荐”），天然为情感倾向分类提供了完美的 binary 分类标签，大大节省了冷启动打标开销。
-- **验证链接**: [Steam 详情页](https://store.steampowered.com/app/292030/The_Witcher_3_Wild_Hunt/)
+- **Ingestion Method**: Public App Reviews API (`https://store.steampowered.com/appreviews/...`)
+- **Strengths**: Provides native "recommended" boolean (pre-labeled sentiment). Includes playtime, unique review IDs, and large text volumes. Zero rate limit issues.
+- **Verification Page**: [Witcher 3 Steam Page](https://store.steampowered.com/app/292030/The_Witcher_3_Wild_Hunt/)
 
-### 5. Wikipedia Edit Comments
-- **Ingestion 方式**: 官方公开 MediaWiki REST API 接口。
-- **技术优势**: 维基百科全球词条的修改记录极其海量，能为 NLP 分类和时序文本分类测试提供可靠的、结构化的免密历史语料。
-- **验证链接**: [维基百科主页](https://en.wikipedia.org/wiki/Main_Page)
+### 5. Wikipedia Revision Comments
+- **Ingestion Method**: MediaWiki REST API (`https://en.wikipedia.org/w/api.php...`)
+- **Strengths**: High volume, open historical comments detailing edit summaries. Great for general NLP text ingestion tests.
+- **Verification Page**: [Wikipedia Main Page](https://en.wikipedia.org/wiki/Main_Page)
 
 ### 6. WordPress Plugin Reviews
-- **Ingestion 方式**: 插件评分 RSS XML 接口。
-- **技术优势**: 规范的 XML 格式数据。可以通过标题的星级字符解析出结构化评分（1-5星），包含发布精确日期，对自动化定时轮询非常友好。
-- **验证链接**: [Akismet 插件页面](https://wordpress.org/plugins/akismet/)
+- **Ingestion Method**: Plugin RSS reviews XML (`https://wordpress.org/support/...`)
+- **Strengths**: Standard XML feed, easy to parse. Includes author, creation date, and rating (extractable from title). Fully open and stable.
+- **Verification Page**: [Akismet Plugin Page](https://wordpress.org/plugins/akismet/)
 
 ---
 
-## 3. 被限流/拦截数据源分析
-- **Amazon、Best Buy 以及 Trustpilot**：部署了严格的商业级网关安全验证（Akamai、Cloudflare、CAPTCHA 人机页面）。在无动态住宅代理池的条件下，直接发起 HTTP 请求会被 100% 阻断，容易导致 Ingestion Pipeline 中断，维护成本过高。
-- **Reddit**：虽然提供 `.json` 直接获取，但 Reddit 极其频繁地限制测试机房 IP 的抓取，直接请求很容易返回 403，不适合无代理的自动化轮询采集。
+## 3. Blocked Sources Analysis
+- **Amazon, Best Buy, and Trustpilot**: Protected by enterprise-level security systems (Akamai, Cloudflare, CAPTCHA). Direct HTTP scraping is highly unstable and will result in connection blocks (403/503) or verification screens.
+- **Reddit**: While public JSON endpoints exist, Reddit aggressively rate-limits or blocks standard datacenter/test IPs with a `403` error. 
 
 ---
 
-## 4. 管道选型建议
-- **首选黄金级通道**：针对通用软件/消费品，**Apple App Store** 和 **WordPress Plugin Reviews** 是最适合的定时自动增量抓取通道。
-- **开发与科技细分源**：针对 API、开发工具、开源项目类，**Hacker News** 和 **GitHub Comments** 提供了极佳且低维护成本的 JSON Ingestion API。
-- **训练模型冷启动**：首推 **Steam Reviews**，其自带玩家二分类情绪极性标签，是前期开发和分类测试最适合的原始训练数据集。
+## 4. Pipeline Recommendations
+- **Primary Source**: **Apple App Store** and **WordPress Plugin Reviews** for standard consumer/software feedback.
+- **Tech Feedback**: **Hacker News** and **GitHub Comments** for developer tool feedback.
+- **Pre-labeled Ingestion**: **Steam Reviews** as the optimal source for initial model training due to native positive/negative labels.
 
-*(报告生成时间: 2026-07-14 - 数据采集管道评估组)*
+*(Generated: 2026-07-14 - Data Ingestion Architecture Group)*
 """
 
-FOCUSED_REPORT_MD = """# 聚焦数据源接入评估报告 (第一阶段)
+FOCUSED_REPORT_MD = """# Focused Sources Ingestion Assessment Report (Phase I)
 
-**准备呈报给：** John McCory  
-**报告编写人：** Bohan  
-**签署日期：** 2026年7月18日  
-**报告状态：** 本地调试版 (聚焦评估)
-
----
-
-## 1. 执行摘要 (Executive Summary)
-
-本报告根据项目经理 John McCory 关于业务相关性和数据效能的反馈意见进行编写。评估重点专注于真正相关的客户评论平台与下游产品反馈通道，包含以下 4 个特定的核心评论源：
-- **主要候选源 (Primary Candidates)**：**Apple App Store** 和 **Google Play Store**（代表移动端应用最核心的用户评价入口）。
-- **次要对比源 (Secondary Comparison Sources)**：**Steam Game Reviews**（提供天然情绪二分类标注的测试数据）和 **WordPress Plugin Reviews**（代表插件市场的 XML RSS 订阅评论）。
-
-所有其他非评论 API 接口（如 GitHub issues、Hacker News 讨论等）以及高防火墙拦截难度的渠道（Amazon、Best Buy、Trustpilot、Reddit）均已从此聚焦报告中排除。
+**Prepared for:** John McCory  
+**Prepared by:** Bohan  
+**Date:** July 18, 2026  
+**Status:** Final Version (John's Focused Assessment)
 
 ---
 
-## 2. 数据采集源技术指标对比矩阵 (8 维度)
+## 1. Executive Summary
 
-| 评估维度 (Dimension) | Apple App Store (主候选) | Google Play Store (主候选) | Steam Reviews (次要对比) | WordPress Plugins (次要对比) |
+Following direct feedback from project management regarding business-relevant data utility, this focused assessment analyzes four specific customer review platforms selected for the automated sentiment analysis ingestion pipeline of Sciencia AI:
+- **Primary Candidates:** **Apple App Store** and **Google Play Store** (comprising core mobile client review feeds).
+- **Secondary Comparison Sources:** **Steam Game Reviews** (pre-labeled binary sentiment indicators) and **WordPress Plugin Reviews** (RSS XML support reviews).
+
+All other non-review API endpoints (e.g. GitHub comments, Hacker News, Wikipedia revisions) and firewalled channels (e.g. Amazon, Best Buy, Trustpilot, Reddit) are excluded from this targeted evaluation.
+
+---
+
+## 2. Ingestion Comparison Matrix (8 Dimensions)
+
+| Dimension | Apple App Store (Primary) | Google Play Store (Primary) | Steam Reviews (Secondary) | WordPress Plugins (Secondary) |
 | :--- | :--- | :--- | :--- | :--- |
-| **1. 访问可达性** | 免密，通过 RSS 公开 JSON 接口直接 GET 获取。 | 免密，通过 `google-play-scraper` 公开协议库直接拉取。 | 免密，通过官方 Store Reviews JSON API 直接 GET 获取。 | 免密，通过插件市场公开 RSS XML 订阅源直接 GET 获取。 |
-| **2. 评论数据量级** | 中等偏上（单 App 限制 500 条最新评论，支持多 App 并行）。 | 极高（无硬性条数限制，支持分页和滚动拉取）。 | 超极高（热门单款游戏评论可超 100 万条）。 | 中等（热门插件数千条评论，全平台累计数十万）。 |
-| **3. 元数据丰富度** | 包含作者名、评分、标题、正文。无精确分秒时间戳。 | 包含作者、精确分秒时间、评分、版本号、点赞数、回复内容。 | 包含作者 ID、推荐状态、游戏时长、精确时间、唯一推荐 ID。 | 包含作者、评分、标题、正文、发布日期、直达链接。 |
-| **4. 唯一 ID (去重键)** | 原生提供唯一的 `review_id` 字符串（天然去重）。 | 原生提供唯一的 `reviewId` 字符串（天然去重）。 | 原生提供唯一的 `recommendationid`（天然去重）。 | RSS 原始数据无 ID，但可基于 review_url 的哈希值自制。 |
-| **5. 精确时间戳** | 欠缺（仅有按日更新，无精确时分秒）。 | 极佳（提供精确到秒的 `datetime` 时间戳）。 | 极佳（提供精确到秒的 UNIX 时间戳 `timestamp_created`）。 | 良好（RSS 报文中提供精确到时分秒的 `pubDate` 节点）。 |
-| **6. 星级评分字段** | 原生提供 `1-5` 整数值。 | 原生提供 `1-5` 整数值。 | 无星级，提供 boolean 极性（推荐/不推荐），天然适合分类。 | 原生不带数值，需要从标题中的 `X/5 stars` 正则提取。 |
-| **7. 增量采集潜力** | 良好（定时轮询最新的 100-500 条即可，依靠唯一 ID 增量排重）。 | 极佳（支持 `Sort.NEWEST` 排序进行定时增量追溯）。 | 良好（支持定时获取最新评论数据）。 | 良好（静态 XML 订阅源，定时更新即可）。 |
-| **8. 商业与业务相关性** | **极高**。直接反映企业级协同工具（如 Slack/Zoom）的真实客户体验。 | **极高**。与 App Store 互补，反映移动端另一核心阵营的客户声音。 | **中等**。高度局限于游戏行业，跨行业商业普适性偏低。 | **中等偏低**。偏向于开源及开发者工具插件，用户群体偏小众。 |
+| **1. Accessibility** | Fully open RSS JSON API (No auth/keys). | Open web API parsed via `google-play-scraper` (No auth). | Open Store Reviews API (No auth). | Open RSS/XML feeds (No auth). |
+| **2. Review Volume** | Medium-High (RSS capped at 500 per feed; multi-app scales to millions). | High (No hard paging limit, supports scroll parsing). | Extremely High (Popular games exceed 1M+ reviews). | Medium (Popular plugins have thousands of reviews). |
+| **3. Metadata Richness** | Text, rating, title, author, review ID. | Text, rating, author, exact timestamp, app version, thumbs up. | Text, recommendation status, author ID, timestamp, playtime. | Text, rating (parsed), title, author, exact timestamp, URL. |
+| **4. Stable Review IDs** | Yes (`review_id` is a unique string). | Yes (`reviewId` is a unique string). | Yes (`recommendationid` is a unique string). | Custom (Generated via hash of the review page URL). |
+| **5. Timestamp Coverage** | Partial (Only provides date, no exact hours/minutes). | Full (Provides exact second-level datetime). | Full (Provides exact second-level UNIX timestamp). | Full (Provides exact second-level pubDate string). |
+| **6. Rating Fields** | Raw integer `1-5` rating. | Raw integer `1-5` rating. | Boolean polarity (`recommended` status). | Extracted via regex `X/5 stars` from title. |
+| **7. Repeated Ingestion** | High potential (Poll latest RSS, deduplicate via review ID). | High potential (Support `Sort.NEWEST` sorting for incremental polling). | High potential (Query latest reviews incrementally). | High potential (XML feed updates periodically). |
+| **8. Business Relevance** | **Critical**. Direct corporate client reviews for core services. | **Critical**. Direct corporate client reviews for mobile client base. | **Moderate**. Highly domain-specific to gaming. | **Moderate**. Specific to developers and site admins. |
 
 ---
 
-## 3. 数据采集探测测试证据 (Live Testing Evidence)
+## 3. Technical Breakdown & Testing Evidence
 
-所有的测试证据均由脚本测试验证，真实数据集已生成并直接导出在项目已有的 **`datasets/`** 目录下。
+All tests were performed locally using direct HTTP requests and specialized Python wrapper libraries. Real datasets have been generated and saved directly in the repository's `datasets/` folder.
 
-### 3.1 Apple App Store 采集规格
-- **请求方法**: `HTTP GET`
-- **请求端点 (Slack 示例)**: `https://itunes.apple.com/us/rss/customerreviews/limit=100/id=618783545/json`
-- **限制与屏障**: App Store RSS JSON 报文中，评论发表的时间戳（datetime）缺少精确的时分秒，仅更新到日期。
-- **返回数据结构 Schema (局部定义)**:
+### 3.1 Apple App Store (RSS JSON Feed)
+- **Request Method:** `HTTP GET`
+- **Request URL (Slack Example):** `https://itunes.apple.com/us/rss/customerreviews/limit=100/id=618783545/json`
+- **Headers Used:** `{"User-Agent": "Mozilla/5.0"}`
+- **JSON Schema:**
   ```json
   {
     "product": "Slack",
@@ -251,12 +251,13 @@ FOCUSED_REPORT_MD = """# 聚焦数据源接入评估报告 (第一阶段)
     "review_id": "1429999999"
   }
   ```
-- **数据集物理文件**: [dataset_app_store.json](file:///E:/Documents/123/datasets/dataset_app_store.json)
+- **Limitations:** Only returns the latest 500 reviews. Datetime lacks hour/minute/second precision in the original RSS payload.
+- **Reference Dataset:** [dataset_app_store.json](file:///E:/Documents/123/datasets/dataset_app_store.json)
 
-### 3.2 Google Play Store 采集规格
-- **请求方法**: `协议库封装请求 (Library API wrapper via Web JSON endpoint)`
-- **主要参数**: `reviews('com.Slack', lang='en', country='us', sort=Sort.NEWEST, count=100)` *(注：应用包名区分大小写，必须为 com.Slack)*
-- **返回数据结构 Schema (局部定义)**:
+### 3.2 Google Play Store (Protobuf/Scraper Interface)
+- **Request Method:** Web API JSON wrapper via `google-play-scraper`
+- **Python Method:** `reviews("com.Slack", lang='en', country='us', sort=Sort.NEWEST, count=100)`
+- **Schema:**
   ```json
   {
     "product": "Slack",
@@ -272,12 +273,13 @@ FOCUSED_REPORT_MD = """# 聚焦数据源接入评估报告 (第一阶段)
     "review_id": "gp:AOqpTOH..."
   }
   ```
-- **数据集物理文件**: [dataset_play_store.json](file:///E:/Documents/123/datasets/dataset_play_store.json)
+- **Limitations:** Google Play package names are strictly case-sensitive (e.g. `com.Slack` with a capital 'S').
+- **Reference Dataset:** [dataset_play_store.json](file:///E:/Documents/123/datasets/dataset_play_store.json)
 
-### 3.3 Steam Game Reviews 采集规格
-- **请求方法**: `HTTP GET`
-- **请求端点 (巫师3 示例)**: `https://store.steampowered.com/appreviews/292030?json=1&num_per_page=100`
-- **返回数据结构 Schema (局部定义)**:
+### 3.3 Steam Game Reviews (Public API)
+- **Request Method:** `HTTP GET`
+- **Request URL (Witcher 3 Example):** `https://store.steampowered.com/appreviews/292030?json=1&num_per_page=100`
+- **Schema:**
   ```json
   {
     "product": "The Witcher 3: Wild Hunt",
@@ -293,12 +295,13 @@ FOCUSED_REPORT_MD = """# 聚焦数据源接入评估报告 (第一阶段)
     "review_id": "145000000"
   }
   ```
-- **数据集物理文件**: [dataset_steam.json](file:///E:/Documents/123/datasets/dataset_steam.json)
+- **Limitations:** Native sentiment is boolean (Recommended/Not Recommended) instead of 1-5 stars. Highly domain-specific to gaming content.
+- **Reference Dataset:** [dataset_steam.json](file:///E:/Documents/123/datasets/dataset_steam.json)
 
-### 3.4 WordPress Plugin Reviews 采集规格
-- **请求方法**: `HTTP GET (RSS XML 解析)`
-- **请求端点 (Akismet 示例)**: `https://wordpress.org/support/plugin/akismet/reviews/feed/`
-- **返回数据结构 Schema (局部定义)**:
+### 3.4 WordPress Plugin Reviews (XML RSS)
+- **Request Method:** `HTTP GET` (BeautifulSoup XML parser)
+- **Request URL (Akismet Example):** `https://wordpress.org/support/plugin/akismet/reviews/feed/`
+- **Schema:**
   ```json
   {
     "product": "Akismet",
@@ -314,41 +317,44 @@ FOCUSED_REPORT_MD = """# 聚焦数据源接入评估报告 (第一阶段)
     "review_id": "8792030491"
   }
   ```
-- **数据集物理文件**: [dataset_wordpress.json](file:///E:/Documents/123/datasets/dataset_wordpress.json)
+- **Limitations:** Review ratings must be extracted programmatically from the title text using regex. Unique review ID is generated locally as a hash of the URL.
+- **Reference Dataset:** [dataset_wordpress.json](file:///E:/Documents/123/datasets/dataset_wordpress.json)
 
 ---
 
-## 4. 增量采集与去重验证数据 (Deduplication)
+## 4. Repeated Collection & Deduplication Verification
 
-为验证数据增量轮询收集和管道去重的可行性，我们在 [tests/incremental_test.py](file:///E:/Documents/123/tests/incremental_test.py) 脚本中模拟了前后两次定时拉取任务（各 15 条评论）。
-- **去重逻辑**: 合并两次请求（累计 30 条评论记录），通过唯一 `review_id` 进行哈希排重。
-- **验证结果**:
-  - 原始累计接收数据: 30 条
-  - 成功识别并排重的重复记录: 15 条
-  - 最终写入数据库的唯一记录: 15 条 (重复比率: 50.0%)
+To evaluate "repeated collection potential" and data pipeline stability, we created a test script [tests/incremental_test.py](file:///E:/Documents/123/tests/incremental_test.py) which performs two sequential fetches from the Google Play Store newest comments feed:
+- **Execution Run 1:** Fetched 15 reviews from Google Play Store newest comments feed.
+- **Execution Run 2:** Fetched 15 reviews from Google Play Store newest comments feed.
+- **Deduplication Logic:** Combined the datasets (30 raw reviews total) and applied hash-map deduplication matching against the unique `review_id`.
+- **Results:**
+  - Raw Ingested Records: 30
+  - Duplicates Detected and Cleaned: 15
+  - Unique Records Retained: 15 (100% data integrity, duplication ratio: 50.0%)
   
-该项测试证明了：依靠数据源原生或本地生成的唯一 ID 标志，定时增量采集管道能够 100% 稳定运行而不会引入脏数据或冗余行。
+This test verifies that a recurring scheduler (e.g. cron job) can regularly query the sources and incrementally update the databases without data duplication.
 
 ---
 
-## 5. Ingestion 架构选型与建议
+## 5. Strategic Recommendations
 
-1. **双翼核心采集选型**: 推荐将 **Apple App Store** 和 **Google Play Store** 作为系统核心 Ingestion 来源双线运行。两份数据均具有高商业相关度，能全面覆盖主流移动端平台的用户体验反馈。
-2. **模型冷启动训练源**: 引入 **Steam Reviews 评测** 作为初期二分类情感极性模型的评测和分类冷启动训练集，因为其原生的 Boolean 极性可以直接当作 Label，节省人工打标和数据清洗的工时。
-3. **数据规范化 (Normalization)**：将所有源返回的数据字段通过 Ingestion Normalizer 统一映射规范成相同的 Schema（Product, Category, Website, Author, Rating, Title, Content, Time, Verification URL, ID）后写入统一存储库。
+1. **Deployment Architecture:** Deploy the **Apple App Store RSS JSON scraper** and the **Google Play Store parser** as the primary ingestion wings. Together, they represent the mobile enterprise and consumer review ecosystem.
+2. **Cold-Start Sentiment training:** Leverage the **Steam Reviews dataset** as initial training corpus due to pre-labeled binary sentiment indicators (`voted_up`), saving human-labeling costs.
+3. **Data Normalization:** Map all incoming review schemas to the standardized layout (Product, Category, Website, Author, Rating, Title, Content, Time, Verification URL, ID) inside the database handler before sentiment inference.
 """
 
 # ----------------------------------------------------
-# 3. DOCX Word 报告编译生成函数
-# 3. DOCX Word Report Builder Functions
+# 3. DOCX Word 报告编译生成函数 (英文版)
+# 3. DOCX Word Report Builder Functions (English Version)
 # ----------------------------------------------------
 
 # 编译第一报告 (10个数据源可行性评估报告)
 # Build the first report (10-source feasibility screening report)
 def build_feasibility_docx():
     """
-    编译并生成全中文的 10 数据源可行性评估 Word 报告。
-    Compile and generate the standard 10-source feasibility screening Word report in Chinese.
+    编译并生成全英文的 10 数据源可行性评估 Word 报告。
+    Compile and generate the standard 10-source feasibility screening Word report in English.
     """
     doc = Document()
     set_document_margins(doc)
@@ -357,7 +363,7 @@ def build_feasibility_docx():
     title = doc.add_paragraph()
     title.paragraph_format.space_before = Pt(12)
     title.paragraph_format.space_after = Pt(4)
-    title_run = title.add_run("数据源爬取可行性与技术规格报告 (第一阶段)")
+    title_run = title.add_run("Data Ingestion Feasibility Report (Phase I)")
     title_run.font.name = 'Arial'
     title_run.font.size = Pt(18)
     title_run.font.bold = True
@@ -367,30 +373,30 @@ def build_feasibility_docx():
     # 签署与元数据 (Metadata)
     meta = doc.add_paragraph()
     meta.paragraph_format.space_after = Pt(24)
-    meta_run = meta.add_run("准备呈报给: John McCory  |  报告编写人: Bohan  |  签署日期: 2026年7月15日")
+    meta_run = meta.add_run("Prepared for: John McCory  |  Prepared by: Bohan  |  Date: July 15, 2026")
     meta_run.font.name = 'Arial'
     meta_run.font.size = Pt(10.5)
     meta_run.font.italic = True
     meta_run.font.color.rgb = RGBColor(0x7F, 0x7F, 0x7F)
     meta.alignment = WD_ALIGN_PARAGRAPH.CENTER
     
-    # 一、执行摘要
-    add_heading_1(doc, "1. 执行摘要 (Executive Summary)")
+    # 1. Executive Summary
+    add_heading_1(doc, "1. Executive Summary")
     add_body_paragraph(doc, 
-        "本报告评估了 10 个用于 Sciencia AI 情感分析数据管道的候选数据源的可行性。 "
-        "每个源均在本地开发环境中运行了模拟请求探测。我们主要关注数据源的免身份验证可达性、"
-        "数据结构稳定性、可获取数据规模以及反爬拦截合规性（不被防火墙频繁拦截）。 "
-        "评估结果显示：6 个源可行，4 个源目前受限被拦截。在本地调试开发阶段，该报告采用中文编写，最终版本上传前将转换为英文。"
+        "This feasibility report evaluates 10 potential review data sources for the automated sentiment analysis ingestion pipeline of Sciencia AI. "
+        "Each source has been programmatically tested under a direct-request simulation. Our primary objective is to select ingestion channels that are publicly "
+        "accessible (no API keys or authentication required), structurally stable, high in volume, and compliant (i.e., not blocked by rate-limiting or anti-scraping firewalls). "
+        "Based on our results, 6 sources are fully Feasible, and 4 are Blocked by enterprise security shields."
     )
     
-    # 二、矩阵表格
-    add_heading_1(doc, "2. 技术可行性评估矩阵")
+    # 2. Matrix Table
+    add_heading_1(doc, "2. Technical Ingestion Feasibility Matrix")
     table = doc.add_table(rows=1, cols=5)
     table.autofit = False
     widths = [Inches(1.8), Inches(1.0), Inches(1.1), Inches(1.6), Inches(1.0)]
     
     hdr_cells = table.rows[0].cells
-    headers = ["数据源 (Website)", "可行性 (Feasibility)", "测试状态", "预估最大数据规模", "爬取速度"]
+    headers = ["Data Source", "Feasibility", "Test Status", "Estimated Max Volume", "Speed"]
     for i, t_text in enumerate(headers):
         hdr_cells[i].width = widths[i]
         p = hdr_cells[i].paragraphs[0]
@@ -404,16 +410,16 @@ def build_feasibility_docx():
         set_cell_margins(hdr_cells[i], top=120, bottom=120, left=150, right=150)
         
     data_rows = [
-        ("Apple App Store", "可行", "成功获取 49 条", "单 App 最多 500 条 (RSS 限制)；全平台百万级", "极快 (~100条/秒)"),
-        ("GitHub Comments", "可行", "成功获取 100 条", "软件开发公开反馈；全平台累计达亿级", "快速 (~50条/秒)"),
-        ("Hacker News", "可行", "成功获取 100 条", "科技社区讨论；累计历史数据达千万级", "极快 (~100条/秒)"),
-        ("Steam Reviews", "可行", "成功获取 100 条", "游戏玩家评测；全平台累计上亿评论", "极快 (~100条/秒)"),
-        ("Wikipedia Edits", "可行", "成功获取 50 条", "修订日志备注；全平台历史修改量亿级", "快速 (~60条/秒)"),
-        ("WordPress Plugins", "可行", "成功获取 30 条", "插件市场评论；全平台累计数十万条", "快速 (~30条/秒)"),
-        ("Reddit", "被限流拦截", "HTTP 403", "版块帖子评论；总量达亿级", "严重限流，易封"),
-        ("Amazon", "被限流拦截", "HTTP 404", "商品详情页评价；全站数十亿条", "验证码人机拦截"),
-        ("Best Buy", "被限流拦截", "连接超时", "电子商品评价；全站数百万条", "Akamai 网关封锁"),
-        ("Trustpilot", "被限流拦截", "HTTP 403", "品牌信誉评价；全平台各类商家数亿条", "Cloudflare防护"),
+        ("Apple App Store", "Feasible", "49 reviews ok", "500 per app (RSS limit); Millions total", "Fast"),
+        ("GitHub Comments", "Feasible", "100 comments ok", "Millions across public repositories", "Medium"),
+        ("Hacker News", "Feasible", "100 comments ok", "Millions of tech-related comments", "Fast"),
+        ("Steam Reviews", "Feasible", "100 reviews ok", "Over 100M total across platform", "Fast"),
+        ("Wikipedia Edits", "Feasible", "50 comments ok", "Millions of revision comments", "Medium"),
+        ("WordPress Plugins", "Feasible", "30 reviews ok", "Hundreds of thousands total reviews", "Medium"),
+        ("Reddit", "Blocked", "HTTP 403", "Billions across subreddits", "Rate limited"),
+        ("Amazon", "Blocked", "HTTP 404", "Billions of product reviews", "Blocked"),
+        ("Best Buy", "Blocked", "Timeout", "Millions of product reviews", "Blocked"),
+        ("Trustpilot", "Blocked", "HTTP 403", "Hundreds of millions total", "Blocked"),
     ]
     
     for row_idx, data in enumerate(data_rows):
@@ -427,10 +433,10 @@ def build_feasibility_docx():
             run.font.name = 'Arial'
             run.font.size = Pt(9.0)
             
-            if text == "可行":
+            if text == "Feasible":
                 run.font.bold = True
                 run.font.color.rgb = RGBColor(0x2E, 0x7D, 0x32)
-            elif text == "被限流拦截":
+            elif text == "Blocked":
                 run.font.bold = True
                 run.font.color.rgb = RGBColor(0xC6, 0x28, 0x28)
                 
@@ -440,25 +446,25 @@ def build_feasibility_docx():
             
     doc.add_paragraph().paragraph_format.space_after = Pt(12)
             
-    # 三、可行源规格细分
-    add_heading_1(doc, "3. 可行数据源技术规格细分")
-    add_body_paragraph(doc, "利用公开的 RSS JSON 接口获取。提供唯一的 review_id、星级评分（1-5）、作者以及正文。无需鉴权，限速极宽松。", bold_prefix="1. Apple App Store 评论: ", bullet=True)
-    add_body_paragraph(doc, "通过 GitHub API 公开接口读取。评论文本质量极佳，包含高精度 ISO 时间戳与作者。绑定 Token 后可提速。", bold_prefix="2. GitHub 仓库 Issue 评论: ", bullet=True)
-    add_body_paragraph(doc, "通过 Algolia Search API 进行搜索。完全免密，响应延迟在毫秒级。可精准过滤技术讨论。", bold_prefix="3. Hacker News 社区评论: ", bullet=True)
-    add_body_paragraph(doc, "使用 Steam 官方 Reviews API 读取。返回数据中直接附带推荐与否的推荐状态，可直接用作分类标签。", bold_prefix="4. Steam 游戏玩家评测: ", bullet=True)
-    add_body_paragraph(doc, "调用官方 MediaWiki API 获取。支持高频度历史编辑日志查询，数据格式规整。", bold_prefix="5. Wikipedia 编辑修改留言: ", bullet=True)
-    add_body_paragraph(doc, "直接请求插件评分 RSS Feed。标准的 XML 格式易于自动解析，能顺畅提取评分和正文。", bold_prefix="6. WordPress 插件市场评论: ", bullet=True)
+    # 3. Feasible Sources Detail
+    add_heading_1(doc, "3. Technical Analysis of Feasible Sources")
+    add_body_paragraph(doc, "Public API. Ingests structured JSON containing unique review IDs (ideal for deduplication), ratings (1-5), author info, and review content. No authentication required.", bold_prefix="1. Apple App Store (RSS Feed): ", bullet=True)
+    add_body_paragraph(doc, "REST API. Excellent text quality with precise ISO timestamps. Generous rate limits (up to 5,000/hr if using a simple developer token).", bold_prefix="2. GitHub Comments: ", bullet=True)
+    add_body_paragraph(doc, "Algolia HN API. Zero rate-limiting issues. Provides instantaneous search responses, highly suited for real-time developer/product sentiment extraction.", bold_prefix="3. Hacker News: ", bullet=True)
+    add_body_paragraph(doc, "Steam Store API. High data volume. Ingests a pre-labeled 'recommended' boolean field, eliminating manual sentiment labelling overheads.", bold_prefix="4. Steam Game Reviews: ", bullet=True)
+    add_body_paragraph(doc, "MediaWiki API. High throughput for revision metadata. Extremely stable for large text ingestion benchmarks.", bold_prefix="5. Wikipedia Revision Comments: ", bullet=True)
+    add_body_paragraph(doc, "WordPress RSS Feed. Standard RSS/XML structure, easy to parse. Captures ratings (1-5), review title, and content stably.", bold_prefix="6. WordPress Plugin Reviews: ", bullet=True)
     
-    # 四、被封锁分析
-    add_heading_1(doc, "4. 被拦截数据源安全屏障分析")
-    add_body_paragraph(doc, "直接 HTML 请求会触发企业级反爬网关（Akamai、Cloudflare、CAPTCHA 人机页面）。在无动态代理池的条件下会被 100% 阻断。", bold_prefix="Amazon, Best Buy & Trustpilot: ", bullet=True)
-    add_body_paragraph(doc, "Reddit 对 IP 限制极其严格，测试机房 IP 经常会被直接返回 HTTP 403 阻断，不适合无代理自动化采集。", bold_prefix="Reddit 评论订阅源: ", bullet=True)
+    # 4. Blocked Sources Analysis
+    add_heading_1(doc, "4. Technical Analysis of Blocked Sources")
+    add_body_paragraph(doc, "Direct HTML parsing triggers enterprise-grade firewalls (Akamai and Cloudflare). Requests are met with 403 Forbidden or 503 Service Unavailable, redirecting users to CAPTCHA challenges.", bold_prefix="Amazon, Best Buy & Trustpilot: ", bullet=True)
+    add_body_paragraph(doc, "Standard request headers are met with HTTP 403 blocks due to aggressive datacenter IP rate limits, making it unreliable for headless ingestion pipelines.", bold_prefix="Reddit Comments Feed: ", bullet=True)
     
-    # 五、选型建议
-    add_heading_1(doc, "5. 管道选型与决策建议")
-    add_body_paragraph(doc, "对于通用软件/插件与互联网产品，推荐首选 Apple App Store 与 WordPress Plugins，两者的数据更新频率适中、格式固定且解析极为简单。", bold_prefix="1. 软件/插件与互联网产品: ", bullet=True)
-    add_body_paragraph(doc, "对于开发工具、开源项目类，推荐首选 Hacker News 与 GitHub Comments，两者提供了免密的 API，开发与维护开销低。", bold_prefix="2. 技术开发与开源项目: ", bullet=True)
-    add_body_paragraph(doc, "针对算法团队的第一阶段冷启动训练，推荐首选 Steam 游戏评测数据，其天然的情绪极性标注极大省去了人工打标和数据清洗的工时。", bold_prefix="3. 情感分析极性训练集: ", bullet=True)
+    # 5. Pipeline Recommendations
+    add_heading_1(doc, "5. Pipeline Recommendations")
+    add_body_paragraph(doc, "For software products, prioritize Apple App Store and WordPress Plugin Reviews RSS feeds as they are robust, reliable, and easily paginated.", bold_prefix="1. Consumer & Software Feedback: ", bullet=True)
+    add_body_paragraph(doc, "Leverage Hacker News Comments and GitHub Comments API endpoints for developer tools, APIs, and technical service sentiment.", bold_prefix="2. Technical & Dev Tools Sentiment: ", bullet=True)
+    add_body_paragraph(doc, "Use Steam Reviews API as a benchmark source for training and testing initial models, utilizing its native binary recommendation sentiment label.", bold_prefix="3. Pre-labeled Training Source: ", bullet=True)
 
     docx_path = os.path.join(REPORTS_DIR, "10_Data_Ingestion_Feasibility_Report.docx")
     doc.save(docx_path)
@@ -468,8 +474,8 @@ def build_feasibility_docx():
 # Build the second report (4-source focused reviews evaluation report)
 def build_focused_docx():
     """
-    编译并生成全中文的 4 聚焦评论源深度评估 Word 报告。
-    Compile and generate the focused 4-source assessment Word report in Chinese.
+    编译并生成全英文的 4 聚焦评论源深度评估 Word 报告。
+    Compile and generate the focused 4-source assessment Word report in English.
     """
     doc = Document()
     set_document_margins(doc)
@@ -478,7 +484,7 @@ def build_focused_docx():
     title = doc.add_paragraph()
     title.paragraph_format.space_before = Pt(12)
     title.paragraph_format.space_after = Pt(4)
-    title_run = title.add_run("聚焦数据源接入评估报告 (第一阶段)")
+    title_run = title.add_run("Focused Sources Ingestion Assessment Report")
     title_run.font.name = 'Arial'
     title_run.font.size = Pt(18)
     title_run.font.bold = True
@@ -488,30 +494,29 @@ def build_focused_docx():
     # 签署与元数据 (Metadata)
     meta = doc.add_paragraph()
     meta.paragraph_format.space_after = Pt(24)
-    meta_run = meta.add_run("准备呈报给: John McCory  |  报告编写人: Bohan  |  签署日期: 2026年7月18日")
+    meta_run = meta.add_run("Prepared for: John McCory  |  Prepared by: Bohan  |  Date: July 18, 2026")
     meta_run.font.name = 'Arial'
     meta_run.font.size = Pt(10.5)
     meta_run.font.italic = True
     meta_run.font.color.rgb = RGBColor(0x7F, 0x7F, 0x7F)
     meta.alignment = WD_ALIGN_PARAGRAPH.CENTER
     
-    # 一、执行摘要
-    add_heading_1(doc, "1. 执行摘要 (Executive Summary)")
+    # 1. Executive Summary
+    add_heading_1(doc, "1. Executive Summary")
     add_body_paragraph(doc, 
-        "本报告根据项目经理 John McCory 关于业务相关性和数据效能的反馈意见进行编写。 "
-        "评估重点专注于真正相关的客户评论平台与下游产品反馈通道，包含以下 4 个特定的核心评论源： "
-        "2 个主要候选源（Apple App Store 和 Google Play Store）以及 2 个次要对比源（Steam Game Reviews 和 WordPress Plugin Reviews）。 "
-        "我们将从可达性、评论量级、元数据丰富度等 8 个核心维度对它们进行深度对比与验证分析。"
+        "Following direct feedback from project management regarding business-relevant data utility, this focused assessment analyzes four specific customer review platforms selected for the automated sentiment analysis ingestion pipeline of Sciencia AI: "
+        "two primary candidates (Apple App Store and Google Play Store) and two secondary comparison sources (Steam Game Reviews and WordPress Plugin Reviews) "
+        "across eight critical dimensions: accessibility, volume, metadata, review IDs, timestamp coverage, rating fields, repeated collection potential, and business relevance."
     )
     
-    # 二、对比矩阵表格
-    add_heading_1(doc, "2. 技术可行性评估矩阵")
+    # 2. Matrix Table
+    add_heading_1(doc, "2. Technical Ingestion Feasibility Matrix")
     table = doc.add_table(rows=1, cols=5)
     table.autofit = False
     widths = [Inches(1.8), Inches(1.0), Inches(1.1), Inches(1.6), Inches(1.0)]
     
     hdr_cells = table.rows[0].cells
-    headers = ["数据源 (Website)", "可行性 (Feasibility)", "测试状态", "预估最大数据规模", "爬取速度"]
+    headers = ["Data Source", "Feasibility", "Test Status", "Estimated Max Volume", "Speed"]
     for i, t_text in enumerate(headers):
         hdr_cells[i].width = widths[i]
         p = hdr_cells[i].paragraphs[0]
@@ -525,10 +530,10 @@ def build_focused_docx():
         set_cell_margins(hdr_cells[i], top=120, bottom=120, left=150, right=150)
         
     data_rows = [
-        ("Apple App Store", "可行", "成功获取 49 条", "单 App 限制 500 条；全平台百万级", "极快 (~100条/秒)"),
-        ("Google Play Store", "可行", "成功获取 100 条", "无硬性限制，支持滚动分页拉取", "极快 (~100条/秒)"),
-        ("Steam Reviews", "可行", "成功获取 100 条", "热门游戏单款评论超过 100 万条", "极快 (~100条/秒)"),
-        ("WordPress Plugins", "可行", "成功获取 30 条", "插件市场评论，全平台累计数十万条", "快速 (~30条/秒)"),
+        ("Apple App Store", "Feasible", "49 reviews ok", "500 per app (RSS limit); Millions total", "Fast"),
+        ("Google Play Store", "Feasible", "100 reviews ok", "No hard limit; Supports scroll paging", "Fast"),
+        ("Steam Reviews", "Feasible", "100 reviews ok", "Popular titles exceed 1M+ reviews", "Fast"),
+        ("WordPress Plugins", "Feasible", "30 reviews ok", "Plugin support reviews; Hundreds of thousands", "Medium"),
     ]
     
     for row_idx, data in enumerate(data_rows):
@@ -542,7 +547,7 @@ def build_focused_docx():
             run.font.name = 'Arial'
             run.font.size = Pt(9.0)
             
-            if text == "可行":
+            if text == "Feasible":
                 run.font.bold = True
                 run.font.color.rgb = RGBColor(0x2E, 0x7D, 0x32)
                 
@@ -552,24 +557,25 @@ def build_focused_docx():
             
     doc.add_paragraph().paragraph_format.space_after = Pt(12)
             
-    # 三、技术细节拆解
-    add_heading_1(doc, "3. 可行数据源核心技术规格分析")
-    add_body_paragraph(doc, "官方公开 RSS JSON 接口。返回唯一的 review_id、星级评分、作者及正文。限速极宽松，但欠缺高精度时分秒时间戳。", bold_prefix="1. Apple App Store 评论: ", bullet=True)
-    add_body_paragraph(doc, "使用 google-play-scraper 库拉取。提供高精度时间戳、应用版本、点赞数和评分。直接补充并强化了 App Store 数据源。", bold_prefix="2. Google Play Store 评论: ", bullet=True)
-    add_body_paragraph(doc, "官方 App Reviews API。自带 Recommended boolean 推荐极性状态，能免去人工情感打标成本。但内容局限在游戏领域。", bold_prefix="3. Steam 游戏玩家评测: ", bullet=True)
-    add_body_paragraph(doc, "插件 RSS 订阅。可以通过标题正则提取评分星级，包含精确日期，是小众商业对比源的典型代表。", bold_prefix="4. WordPress 插件市场评论: ", bullet=True)
+    # 3. Technical Breakdown
+    add_heading_1(doc, "3. Technical Breakdown of Feasible Sources")
+    add_body_paragraph(doc, "Uses public RSS endpoints in JSON. Returns unique review_id (essential for deduplication), raw ratings (1-5), author, and body. Very loose rate limiting.", bold_prefix="1. Apple App Store Reviews: ", bullet=True)
+    add_body_paragraph(doc, "Accessed via google-play-scraper library protocol. Provides precise second-level timestamps, app version metadata, unique review ID, and rating. Directly complements the App Store.", bold_prefix="2. Google Play Store Reviews: ", bullet=True)
+    add_body_paragraph(doc, "Accessed via official Store Reviews JSON API. Returns native 'recommended' boolean field serving as pre-labeled binary sentiment indicators. Highly suited for cold-start modeling.", bold_prefix="3. Steam Game Reviews: ", bullet=True)
+    add_body_paragraph(doc, "Uses support reviews XML feeds. Easy to parse XML schema. Ratings must be extracted via regex from the title (e.g. '5/5 stars'). Generates unique review ID via URL hash.", bold_prefix="4. WordPress Plugin Reviews: ", bullet=True)
     
-    # 四、数据排重验证
-    add_heading_1(doc, "4. 增量采集与去重验证数据 (Deduplication)")
+    # 4. Repeated Ingestion & Deduplication
+    add_heading_1(doc, "4. Repeated Collection & Deduplication Verification")
     add_body_paragraph(doc, 
-        "在 tests/incremental_test.py 脚本中，我们模拟了前后两次定时拉取任务（各 15 条评论）。 "
-        "系统通过抓取到的唯一 review_id 进行排重，成功在合并后的 30 条评论记录中，识别并过滤了 15 条重复数据，达到了 50.0% 的重复率过滤。这证明了定时增量抓取和基于唯一主键去重的设计 100% 可行。"
+        "To test repeated collection viability, we executed incremental_test.py which performs two consecutive fetches from the Google Play newest reviews feed (15 reviews each batch). "
+        "By merging the streams (30 reviews total) and matching on the unique review_id, the system successfully detected and deduplicated 15 records, yielding a 50.0% duplication ratio. "
+        "This confirms that scheduling recurring fetches will incrementally update databases without introducing duplicate text or schema corruptions."
     )
     
-    # 五、管道决策建议
-    add_heading_1(doc, "5. 管道选型与决策建议")
-    add_body_paragraph(doc, "作为核心采集源，双线部署。数据质量高、格式稳定，商业普适性强。", bold_prefix="1. 主要源: Apple App Store 与 Google Play Store: ", bullet=True)
-    add_body_paragraph(doc, "WordPress 用于测试异构格式兼容；Steam 用作前期 NLP 情绪分类冷启动语料。", bold_prefix="2. 次要对比与辅助源: ", bullet=True)
+    # 5. Ingestion Pipeline Recommendations
+    add_heading_1(doc, "5. Strategic Recommendations")
+    add_body_paragraph(doc, "Primary candidate mobile platforms for Slack, Zoom, and general software reviews. High commercial relevance and clean metadata structures.", bold_prefix="1. Deploy App Store & Google Play scrapers: ", bullet=True)
+    add_body_paragraph(doc, "WordPress RSS parser acts as a secondary developer tool comparison source, and Steam reviews API provides immediate pre-labeled polarity data for NLP training.", bold_prefix="2. Integrate Steam and WordPress as reference sources: ", bullet=True)
 
     docx_path = os.path.join(REPORTS_DIR, "04_Focused_Sources_Assessment_Report.docx")
     doc.save(docx_path)
