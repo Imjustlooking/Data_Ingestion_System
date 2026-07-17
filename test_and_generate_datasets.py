@@ -396,9 +396,18 @@ def main():
             "speed": "N/A"
         })
         
-        # 若可行且获取到真实评论，立刻为其生成独立无虚假占位的真实 JSON 数据集文件
+        # 若可行且获取到真实评论，立刻为该数据源在 datasets/ 目录下生成独立无虚假占位的真实 JSON 数据集文件
+        # If feasible and real reviews are retrieved, immediately generate a standalone real JSON dataset file 
+        # inside the dedicated 'datasets/' directory for the source, ensuring no mock/fake placeholder data.
         if is_feasible and data:
-            filename = f"E:/Documents/123/dataset_{site['type']}.json"
+            # 确保 datasets 文件夹存在，如果不存在则自动创建
+            # Ensure the datasets directory exists, auto-create it if it does not
+            import os
+            os.makedirs("E:/Documents/123/datasets", exist_ok=True)
+            
+            # 定位到 datasets/ 子目录下的目标文件名
+            # Define the target filepath inside the 'datasets/' subdirectory
+            filename = f"E:/Documents/123/datasets/dataset_{site['type']}.json"
             with open(filename, "w", encoding="utf-8") as df:
                 json.dump(data, df, ensure_ascii=False, indent=2)
             print(f"[INFO] 已将抓取到的 {len(data)} 条真实数据导出至数据集: [dataset_{site['type']}.json](file:///{filename})")
@@ -470,14 +479,14 @@ def main():
                 rf.write("  - *通道分析*: 官方公开的 RSS API，完全暴露 JSON 数据。无需任何开发者 Token 或登录认证。\n")
                 rf.write("  - *防爬安全*: 几乎无反爬，对请求频率限制非常宽松。适合构建全自动的定时触发（Cron）轮询管道。\n")
                 rf.write("  - *数据质量*: 极其优质。包含固定 `review_id`（非常利于去重）以及评分、作者、标题、内容字段。缺憾是无细分时分秒的精确时间戳。\n")
-                rf.write(f"  - *已存真实数据集*: `dataset_app_store.json` (共 {res['data_count']} 条真实记录)\n")
+                rf.write(f"  - *已存真实数据集*: `datasets/dataset_app_store.json` (共 {res['data_count']} 条真实记录)\n")
                 
             elif res["name"] == "Reddit":
                 rf.write("  - *通道分析*: 公共 JSON 追加通道（`.json` 后缀）。\n")
                 rf.write("  - *防爬安全*: 极高频访问或特定机房 IP 会触发 403 限流或被封锁，需要合理调整 User-Agent 与请求限速。\n")
                 rf.write("  - *数据质量*: 高。包含发布时间戳 `created_utc`、独立评论/帖子 ID、作者。适合作为硬件和家电板块的大众舆情提取。\n")
                 if res["is_feasible"]:
-                    rf.write(f"  - *已存真实数据集*: `dataset_reddit.json` (共 {res['data_count']} 条真实记录)\n")
+                    rf.write(f"  - *已存真实数据集*: `datasets/dataset_reddit.json` (共 {res['data_count']} 条真实记录)\n")
                 else:
                     rf.write("  - *状态*: 本次探测中由于触发了 Reddit IP 速率限制，返回了 403 阻断，因此标记为不可行。未生成任何占位数据。\n")
                     
@@ -502,31 +511,31 @@ def main():
                 rf.write("  - *通道分析*: 官方公开的 REST API。无需登录或 Token 即可在低频（每小时 60 次）下读取所有公开项目的数据。\n")
                 rf.write("  - *防爬安全*: 除了每小时 API 频率限制（Rate Limit）外，无验证码或网络干扰。若接入 Token，每小时可达 5000 次请求，极其稳定。\n")
                 rf.write("  - *数据质量*: 极佳。返回的 JSON 数据包含精准时间戳、评论作者、具体 Issue 直达网页链接、HTML 格式与 Markdown 格式正文。\n")
-                rf.write(f"  - *已存真实数据集*: `dataset_github.json` (共 {res['data_count']} 条真实记录)\n")
+                rf.write(f"  - *已存真实数据集*: `datasets/dataset_github.json` (共 {res['data_count']} 条真实记录)\n")
                 
             elif res["name"] == "Hacker News Comments":
                 rf.write("  - *通道分析*: 社区唯一的公共 Algolia Search API，用于检索全社区所有评论。完全免费，免身份验证，免 API 密钥。\n")
                 rf.write("  - *防爬安全*: 无任何防爬拦截，速度极快（Algolia 分布式搜索层极速响应）。\n")
                 rf.write("  - *数据质量*: 极佳。包含高精度 UNIX 时间戳、评论 ID（用于去重）、作者名，且可以直接通过 API 限制最新时间或分页抓取。\n")
-                rf.write(f"  - *已存真实数据集*: `dataset_hn.json` (共 {res['data_count']} 条真实记录)\n")
+                rf.write(f"  - *已存真实数据集*: `datasets/dataset_hn.json` (共 {res['data_count']} 条真实记录)\n")
                 
             elif res["name"] == "Steam Game Reviews":
                 rf.write("  - *通道分析*: 官方公开的 Steam App Reviews API。完全暴露 JSON 数据。无需任何 Steam Web API Key，直接传入 AppID 即可拉取最新玩家好评差评。\n")
                 rf.write("  - *防爬安全*: 几乎无反爬。Steam 仅实施适度且非常宽松的频率限制。\n")
                 rf.write("  - *数据质量*: 极其优越。原生返回结构化的 `recommended` 状态（正向/反向推荐，天然用于情感分析情绪标签标注），还有玩家游戏时长、创建时间戳、唯一的 review_id。\n")
-                rf.write(f"  - *已存真实数据集*: `dataset_steam.json` (共 {res['data_count']} 条真实记录)\n")
+                rf.write(f"  - *已存真实数据集*: `datasets/dataset_steam.json` (共 {res['data_count']} 条真实记录)\n")
                 
             elif res["name"] == "Wikipedia Edit Comments":
                 rf.write("  - *通道分析*: 官方公开的 MediaWiki REST API，直接获取指定词条的历史版本修订意见信息（Revisions Edit Comments）。\n")
                 rf.write("  - *防爬安全*: 极其宽松。允许免开发者 Token 进行大规模、高频度历史数据追溯。\n")
                 rf.write("  - *数据质量*: 高。原生返回精确的 XML/JSON 报文，包括用户编辑账号、修改时间戳、以及其填写的简短修改日志备注。是典型的情感分类与文本分析素材。\n")
-                rf.write(f"  - *已存真实数据集*: `dataset_wikipedia.json` (共 {res['data_count']} 条真实记录)\n")
+                rf.write(f"  - *已存真实数据集*: `datasets/dataset_wikipedia.json` (共 {res['data_count']} 条真实记录)\n")
                 
             elif res["name"] == "WordPress Plugin Reviews":
                 rf.write("  - *通道分析*: 插件的 RSS reviews 接口。是一个规范的 XML RSS 订阅源。\n")
                 rf.write("  - *防爬安全*: WordPress.org 对外提供完全公开的静态/动态 RSS XML，直接发起 GET 请求即可顺畅下载，无 Akamai/Cloudflare 防火墙阻拦。\n")
                 rf.write("  - *数据质量*: 优质。可以通过标题文本中的评分规则提取出 `1-5` 星级的结构化评分数值，包含作者、精确时间、评论具体链接等丰富字段。\n")
-                rf.write(f"  - *已存真实数据集*: `dataset_wordpress.json` (共 {res['data_count']} 条真实记录)\n")
+                rf.write(f"  - *已存真实数据集*: `datasets/dataset_wordpress.json` (共 {res['data_count']} 条真实记录)\n")
             rf.write("\n")
 
         # 4. 架构决策
