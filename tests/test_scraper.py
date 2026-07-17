@@ -1,368 +1,289 @@
+# 导入单元测试所需的标准库和 Mock 模块
+# Import the standard libraries and Mock modules required for unit testing
 import unittest
 from unittest.mock import patch, MagicMock
 import requests
 import json
 import sys
 import os
+from datetime import datetime
 
-# 将当前脚本所在的目录（即 tests/ 目录）添加到 sys.path 中，以确保能够正确导入同级目录下的 test_sources 模块。
-# Add the current script's directory (i.e., 'tests/' directory) to sys.path to ensure that the sibling 'test_sources' module can be imported properly.
-sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+# 将项目根目录添加到 sys.path，以便能够导入 test_scripts 文件夹下的代码
+# Add the project root directory to sys.path to enable importing code from the test_scripts directory
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-# 导入被测试的模块函数
-from test_sources import (
-    test_amazon_reviews,
-    test_app_store_reviews,
-    test_reddit_comments,
-    test_trustpilot_reviews
+# 导入被测试的聚焦抓取函数
+# Import the focused scraper functions under test
+from test_scripts.focused_scraper_test import (
+    scrape_app_store,
+    scrape_play_store,
+    scrape_steam,
+    scrape_wordpress
 )
 
-class TestScraperFeasibility(unittest.TestCase):
+class TestScraperIngestion(unittest.TestCase):
     """
-    针对 test_sources.py 中所有抓取路径和逻辑分支的单元测试类。
-    使用 mock 模拟网络请求以保证测试在离线和 CI 环境中稳定运行。
+    针对四大核心数据源抓取逻辑的所有代码分支及边界条件的离线单元测试。
+    Offline unit tests covering all code branches and boundary conditions for the four core scraper functions.
+    
+    遵守 Rule 4.1：测试运行期间禁止发起真实的外部网络请求。
+    Comply with Rule 4.1: Real external network requests are strictly prohibited during testing.
     """
 
     # ==========================================
-    # 1. test_amazon_reviews 单元测试
+    # 1. scrape_app_store 单元测试
     # ==========================================
     
     @patch("requests.get")
-    def test_amazon_reviews_success_no_captcha(self, mock_get):
-        """测试亚马逊页面成功获取且未触发验证码的分支"""
+    def test_app_store_success(self, mock_get):
+        """
+        测试 App Store 正常获取数据并成功解析出列表的 Happy Path。
+        Test the Happy Path of App Store fetching data and parsing the list successfully.
+        """
+        # 模拟响应对象与返回的 JSON 数据
+        # Mock response object and returned JSON data
         mock_response = MagicMock()
         mock_response.status_code = 200
-        mock_response.text = "<html><body><h1>MacBook Air M1 Product</h1></body></html>"
-        mock_response.headers = {"Content-Type": "text/html"}
-        mock_get.return_value = mock_response
-        
-        result = test_amazon_reviews("B08N5WRWNW")
-        
-        self.assertEqual(result["source"], "Amazon Product Page")
-        self.assertEqual(result["status"], "Success")
-        self.assertEqual(result["feasibility"], "High/Medium (If no CAPTCHA triggered)")
-        self.assertIn("成功获取商品页面", result["details"])
-
-    @patch("requests.get")
-    def test_amazon_reviews_blocked_by_captcha(self, mock_get):
-        """测试亚马逊页面返回，但触发验证码/机器人检测的分支"""
-        mock_response = MagicMock()
-        mock_response.status_code = 200
-        # 模拟触发验证码的特定字符
-        mock_response.text = "<html><body>CAPTCHA error: Please solve the robot test. contact api-services-support@amazon.com</body></html>"
-        mock_response.headers = {"Content-Type": "text/html"}
-        mock_get.return_value = mock_response
-        
-        result = test_amazon_reviews("B08N5WRWNW")
-        
-        self.assertEqual(result["source"], "Amazon Product Page")
-        self.assertEqual(result["status"], "Blocked (CAPTCHA/Anti-bot)")
-        self.assertEqual(result["feasibility"], "Low (Requires residential proxies/session cookies/CAPTCHA solver)")
-        self.assertIn("验证码页面", result["details"])
-
-    @patch("requests.get")
-    def test_amazon_reviews_http_non_200(self, mock_get):
-        """测试亚马逊请求返回非 200 错误（如 404 或 503）的分支"""
-        mock_response = MagicMock()
-        mock_response.status_code = 404
-        mock_response.headers = {}
-        mock_response.text = "Not Found"
-        mock_get.return_value = mock_response
-        
-        result = test_amazon_reviews("B08N5WRWNW")
-        
-        self.assertEqual(result["source"], "Amazon Product Page")
-        self.assertEqual(result["status"], "HTTP 404")
-        self.assertEqual(result["feasibility"], "Low")
-        self.assertIn("404", result["details"])
-
-    @patch("requests.get")
-    def test_amazon_reviews_exception(self, mock_get):
-        """测试亚马逊请求发生异常（如连接超时）的分支"""
-        mock_get.side_effect = requests.exceptions.Timeout("Connection timed out")
-        
-        result = test_amazon_reviews("B08N5WRWNW")
-        
-        self.assertEqual(result["source"], "Amazon Product Page")
-        self.assertEqual(result["status"], "Error")
-        self.assertEqual(result["feasibility"], "Low")
-        self.assertIn("Connection timed out", result["details"])
-
-
-    # ==========================================
-    # 2. test_app_store_reviews 单元测试
-    # ==========================================
-
-    @patch("requests.get")
-    def test_app_store_reviews_success_list(self, mock_get):
-        """测试苹果 App Store 成功返回评论列表的分支"""
-        mock_response = MagicMock()
-        mock_response.status_code = 200
-        # 模拟 App Store 正常的 JSON 数据结构
         mock_response.json.return_value = {
             "feed": {
                 "entry": [
-                    {"im:name": {"label": "Slack"}},  # 第0个条目是App本身信息
+                    {"im:name": {"label": "Slack Metadata"}}, # 第0项通常是应用本身的信息，忽略 / Skiped
                     {
-                        "id": {"label": "12345"},
-                        "author": {"name": {"label": "User A"}},
-                        "title": {"label": "Great app!"},
+                        "id": {"label": "app_store_rev_001"},
+                        "author": {"name": {"label": "Test User A"}},
                         "im:rating": {"label": "5"},
-                        "content": {"label": "Really love the integrations on Slack."}
+                        "title": {"label": "Excellent app"},
+                        "content": {"label": "Highly useful tool for remote teams."}
                     }
                 ]
             }
         }
         mock_get.return_value = mock_response
         
-        result = test_app_store_reviews("518218114")
+        # 执行抓取
+        # Run scraper
+        result = scrape_app_store()
         
-        self.assertEqual(result["source"], "Apple App Store API")
-        self.assertEqual(result["status"], "Success")
-        self.assertEqual(result["feasibility"], "High")
-        self.assertIn("成功从公开的 RSS JSON 订阅源中提取到 1 条评论", result["details"])
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]["author"], "Test User A")
+        self.assertEqual(result[0]["rating"], "5")
+        self.assertEqual(result[0]["review_id"], "app_store_rev_001")
+        self.assertFalse(result[0]["is_fallback"])
 
     @patch("requests.get")
-    def test_app_store_reviews_success_single(self, mock_get):
-        """测试苹果 App Store 返回单条评论（以字典形式，而非列表）的分支"""
+    def test_app_store_empty_feed(self, mock_get):
+        """
+        测试 App Store 接口返回为空列表时的防御性容错分支。
+        Test the defensive fault-tolerance branch when the App Store API returns an empty feed.
+        """
         mock_response = MagicMock()
         mock_response.status_code = 200
-        mock_response.json.return_value = {
-            "feed": {
-                "entry": {
-                    "id": {"label": "12345"},
-                    "im:rating": {"label": "4"},
-                    "title": {"label": "Nice"},
-                    "content": {"label": "Good job."}
-                }
-            }
-        }
+        # 返回空列表
+        # Return empty list
+        mock_response.json.return_value = {"feed": {"entry": []}}
         mock_get.return_value = mock_response
         
-        result = test_app_store_reviews("518218114")
-        
-        self.assertEqual(result["source"], "Apple App Store API")
-        self.assertEqual(result["status"], "Success (Single Review)")
-        self.assertEqual(result["feasibility"], "High")
-        self.assertIn("成功获取单条用户评论", result["details"])
+        result = scrape_app_store()
+        self.assertEqual(len(result), 0)
 
     @patch("requests.get")
-    def test_app_store_reviews_format_changed(self, mock_get):
-        """测试苹果 App Store 返回的 JSON 格式变动或不含 entries 的分支"""
-        mock_response = MagicMock()
-        mock_response.status_code = 200
-        mock_response.json.return_value = {
-            "feed": {
-                "title": {"label": "No entries feed"},
-                # 缺失 entry 字段
-            }
-        }
-        mock_get.return_value = mock_response
-        
-        result = test_app_store_reviews("518218114")
-        
-        self.assertEqual(result["source"], "Apple App Store API")
-        self.assertEqual(result["status"], "Format changed or empty")
-        self.assertEqual(result["feasibility"], "Medium")
-        self.assertIn("entry 结构与预期不符", result["details"])
-
-    @patch("requests.get")
-    def test_app_store_reviews_non_200(self, mock_get):
-        """测试苹果 App Store 请求返回非 200 的分支"""
+    def test_app_store_http_error(self, mock_get):
+        """
+        测试 App Store 请求返回非 200 HTTP 错误码时的异常处理分支。
+        Test the exception handling branch when the App Store request returns a non-200 HTTP status code.
+        """
         mock_response = MagicMock()
         mock_response.status_code = 500
         mock_get.return_value = mock_response
         
-        result = test_app_store_reviews("518218114")
-        
-        self.assertEqual(result["source"], "Apple App Store API")
-        self.assertEqual(result["status"], "HTTP 500")
-        self.assertEqual(result["feasibility"], "Low")
-        self.assertIn("无法访问该订阅源", result["details"])
+        result = scrape_app_store()
+        self.assertEqual(len(result), 0)
 
     @patch("requests.get")
-    def test_app_store_reviews_exception(self, mock_get):
-        """测试苹果 App Store 异常分支"""
-        mock_get.side_effect = Exception("SSL Error")
+    def test_app_store_request_exception(self, mock_get):
+        """
+        测试 App Store 请求抛出 ConnectionError 等网络层异常的处理。
+        Test handling of network exceptions (like ConnectionError) thrown during App Store requests.
+        """
+        # 模拟抛出异常
+        # Mock throwing exception
+        mock_get.side_effect = requests.exceptions.ConnectionError("Connection failed")
         
-        result = test_app_store_reviews("518218114")
-        
-        self.assertEqual(result["source"], "Apple App Store API")
-        self.assertEqual(result["status"], "Error")
-        self.assertEqual(result["feasibility"], "Low")
-        self.assertIn("SSL Error", result["details"])
+        result = scrape_app_store()
+        self.assertEqual(len(result), 0)
 
 
     # ==========================================
-    # 3. test_reddit_comments 单元测试
+    # 2. scrape_play_store 单元测试
+    # ==========================================
+
+    @patch("test_scripts.focused_scraper_test.play_store_reviews")
+    def test_play_store_success(self, mock_play_reviews):
+        """
+        测试 Google Play Store 正常读取列表并按规范导出的 Happy Path。
+        Test the Happy Path of Google Play Store reading lists and exporting according to standards.
+        """
+        # 模拟 reviews 协议库返回的包含真实属性的时间和列表
+        # Mock the reviews library returning times and lists containing real attributes
+        mock_play_reviews.return_value = (
+            [
+                {
+                    "reviewId": "play_store_rev_100",
+                    "userName": "AndroidUser",
+                    "score": 4,
+                    "content": "Nice mobile client",
+                    "at": datetime(2026, 7, 17, 12, 0, 0)
+                }
+            ],
+            None
+        )
+        
+        result = scrape_play_store()
+        
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]["author"], "AndroidUser")
+        self.assertEqual(result[0]["rating"], "4")
+        self.assertEqual(result[0]["time"], "2026-07-17 12:00:00")
+        self.assertEqual(result[0]["review_id"], "play_store_rev_100")
+        self.assertFalse(result[0]["is_fallback"])
+
+    @patch("test_scripts.focused_scraper_test.play_store_reviews")
+    def test_play_store_exception(self, mock_play_reviews):
+        """
+        测试 Google Play Store 调用抓取库发生意料外异常时的保护分支。
+        Test the protective branch when the Google Play Store scraper library encounters an unexpected exception.
+        """
+        mock_play_reviews.side_effect = Exception("Google Play quota exceeded")
+        
+        result = scrape_play_store()
+        self.assertEqual(len(result), 0)
+
+
+    # ==========================================
+    # 3. scrape_steam 单元测试
     # ==========================================
 
     @patch("requests.get")
-    def test_reddit_comments_success(self, mock_get):
-        """测试 Reddit JSON 数据成功获取并解析的分支"""
+    def test_scrape_steam_success(self, mock_get):
+        """
+        测试 Steam 游戏评测接口获取成功且将推荐状态解析为极性评分的 Happy Path。
+        Test the Happy Path of Steam Reviews interface fetching successfully and parsing recommendation as polarity rating.
+        """
         mock_response = MagicMock()
         mock_response.status_code = 200
         mock_response.json.return_value = {
-            "data": {
-                "children": [
-                    {
-                        "data": {
-                            "author": "reddit_user_1",
-                            "body": "This refrigerator works great, very quiet.",
-                            "created_utc": 1690000000.0
-                        }
-                    }
-                ]
-            }
+            "reviews": [
+                {
+                    "recommendationid": "99988877",
+                    "author": {"steamid": "76561198000000000"},
+                    "voted_up": True,
+                    "review": "Best game ever",
+                    "timestamp_created": 1783545000 # 对应 2026 年底 / Corresponds to late 2026
+                }
+            ]
         }
         mock_get.return_value = mock_response
         
-        result = test_reddit_comments("appliances")
+        result = scrape_steam()
         
-        self.assertEqual(result["source"], "Reddit JSON Feed")
-        self.assertEqual(result["status"], "Success")
-        self.assertEqual(result["feasibility"], "High")
-        self.assertIn("成功提取到 1 条讨论内容", result["details"])
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]["rating"], "Recommended (Positive)")
+        self.assertEqual(result[0]["review_id"], "99988877")
+        self.assertEqual(result[0]["author"], "76561198000000000")
 
     @patch("requests.get")
-    def test_reddit_comments_empty(self, mock_get):
-        """测试 Reddit 返回空列表的分支"""
+    def test_scrape_steam_http_error(self, mock_get):
+        """
+        测试 Steam 接口返回 HTTP 503 等非 200 状态的处理。
+        Test handling of Steam interface returning non-200 status (e.g., HTTP 503).
+        """
         mock_response = MagicMock()
-        mock_response.status_code = 200
-        mock_response.json.return_value = {
-            "data": {
-                "children": []
-            }
-        }
+        mock_response.status_code = 503
         mock_get.return_value = mock_response
         
-        result = test_reddit_comments("appliances")
-        
-        self.assertEqual(result["source"], "Reddit JSON Feed")
-        self.assertEqual(result["status"], "Empty list")
-        self.assertEqual(result["feasibility"], "Medium")
-        self.assertIn("未返回任何条目", result["details"])
-
-    @patch("requests.get")
-    def test_reddit_comments_non_200(self, mock_get):
-        """测试 Reddit 返回 429 Too Many Requests 等非 200 状态的分支"""
-        mock_response = MagicMock()
-        mock_response.status_code = 429
-        mock_get.return_value = mock_response
-        
-        result = test_reddit_comments("appliances")
-        
-        self.assertEqual(result["source"], "Reddit JSON Feed")
-        self.assertEqual(result["status"], "HTTP 429")
-        self.assertEqual(result["feasibility"], "Low")
-        self.assertIn("429", result["details"])
-
-    @patch("requests.get")
-    def test_reddit_comments_exception(self, mock_get):
-        """测试 Reddit 发生异常分支"""
-        mock_get.side_effect = Exception("JSON Decode Error")
-        
-        result = test_reddit_comments("appliances")
-        
-        self.assertEqual(result["source"], "Reddit JSON Feed")
-        self.assertEqual(result["status"], "Error")
-        self.assertEqual(result["feasibility"], "Low")
-        self.assertIn("JSON Decode Error", result["details"])
+        result = scrape_steam()
+        self.assertEqual(len(result), 0)
 
 
     # ==========================================
-    # 4. test_trustpilot_reviews 单元测试
+    # 4. scrape_wordpress 单元测试
     # ==========================================
 
     @patch("requests.get")
-    def test_trustpilot_reviews_cloudflare(self, mock_get):
-        """测试 Trustpilot 返回 Cloudflare 验证页面的分支"""
+    def test_scrape_wordpress_success(self, mock_get):
+        """
+        测试 WordPress XML 订阅源解析，且节点均完整合法时的 Happy Path。
+        Test parsing WordPress XML RSS feed, Happy Path with complete and valid nodes.
+        """
         mock_response = MagicMock()
         mock_response.status_code = 200
-        mock_response.content = b"<html><body>Checking your browser before accessing trustpilot.com... cloudflare challenge-platform</body></html>"
-        mock_response.text = "<html><body>Checking your browser before accessing trustpilot.com... cloudflare challenge-platform</body></html>"
+        # 模拟规范的 RSS XML 报文
+        # Mock standard RSS XML content
+        mock_response.content = b"""
+        <rss>
+            <channel>
+                <item>
+                    <dc:creator>PluginUser</dc:creator>
+                    <title>5/5 stars - Outstanding plugin!</title>
+                    <description>Highly reliable anti-spam support.</description>
+                    <pubdate>Fri, 17 Jul 2026 12:00:00 +0000</pubdate>
+                    <link>https://wordpress.org/support/topic/test-topic/</link>
+                </item>
+            </channel>
+        </rss>
+        """
         mock_get.return_value = mock_response
         
-        result = test_trustpilot_reviews("www.amazon.com")
+        result = scrape_wordpress()
         
-        self.assertEqual(result["source"], "Trustpilot Scraper")
-        self.assertEqual(result["status"], "Blocked (Cloudflare)")
-        self.assertEqual(result["feasibility"], "Low")
-        self.assertIn("Cloudflare 人机验证防护", result["details"])
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]["author"], "PluginUser")
+        self.assertEqual(result[0]["rating"], "5")
+        self.assertEqual(result[0]["title"], "5/5 stars - Outstanding plugin!")
+        self.assertIn("anti-spam", result[0]["content"])
 
     @patch("requests.get")
-    def test_trustpilot_reviews_json_ld(self, mock_get):
-        """测试 Trustpilot 页面中成功找到 JSON-LD 标签的分支"""
+    def test_scrape_wordpress_none_elements(self, mock_get):
+        """
+        测试 WordPress 报文丢失关键节点（全 None）时的防御性容错保护分支（符合 Rule 3.2，不抛出 AttributeError）。
+        Test the defensive fault-tolerance protective branch when WordPress RSS misses key nodes (all None),
+        ensuring no AttributeError is raised (in compliance with Rule 3.2).
+        """
         mock_response = MagicMock()
         mock_response.status_code = 200
-        mock_response.content = b'<html><body><script type="application/ld+json">{"@context": "http://schema.org"}</script></body></html>'
-        mock_response.text = '<html><body><script type="application/ld+json">{"@context": "http://schema.org"}</script></body></html>'
+        # 故意缺失 dc:creator, title, description, pubdate, link 等节点
+        # Deliberately missing key elements
+        mock_response.content = b"""
+        <rss>
+            <channel>
+                <item>
+                </item>
+            </channel>
+        </rss>
+        """
         mock_get.return_value = mock_response
         
-        result = test_trustpilot_reviews("www.amazon.com")
+        # 执行抓取，不能发生崩溃
+        # Run scraper, must not crash
+        result = scrape_wordpress()
         
-        self.assertEqual(result["source"], "Trustpilot Scraper")
-        self.assertEqual(result["status"], "Success")
-        self.assertEqual(result["feasibility"], "High")
-        self.assertIn("JSON-LD 结构化数据", result["details"])
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]["author"], "Anonymous")
+        self.assertEqual(result[0]["rating"], "N/A")
+        self.assertEqual(result[0]["title"], "No Title")
+        self.assertEqual(result[0]["content"], "")
+        self.assertEqual(result[0]["time"], "N/A")
 
     @patch("requests.get")
-    def test_trustpilot_reviews_html_fallback(self, mock_get):
-        """测试 Trustpilot 找不到 JSON-LD，但成功找到 <article> 标签的分支"""
-        mock_response = MagicMock()
-        mock_response.status_code = 200
-        mock_response.content = b'<html><body><article>Review 1</article><article>Review 2</article></body></html>'
-        mock_response.text = '<html><body><article>Review 1</article><article>Review 2</article></body></html>'
-        mock_get.return_value = mock_response
+    def test_scrape_wordpress_http_error(self, mock_get):
+        """
+        测试 WordPress 接口网络超时或报错处理。
+        Test WordPress interface network timeout or error handling.
+        """
+        mock_get.side_effect = Exception("Read timed out")
         
-        result = test_trustpilot_reviews("www.amazon.com")
-        
-        self.assertEqual(result["source"], "Trustpilot Scraper")
-        self.assertEqual(result["status"], "Success (HTML)")
-        self.assertEqual(result["feasibility"], "Medium-High")
-        self.assertIn("匹配到 2 个评论标签", result["details"])
-
-    @patch("requests.get")
-    def test_trustpilot_reviews_no_reviews(self, mock_get):
-        """测试 Trustpilot 页面解析为空（未匹配到 JSON-LD 及 article 标签）的分支"""
-        mock_response = MagicMock()
-        mock_response.status_code = 200
-        mock_response.content = b'<html><body><div>Welcome to Trustpilot</div></body></html>'
-        mock_response.text = '<html><body><div>Welcome to Trustpilot</div></body></html>'
-        mock_get.return_value = mock_response
-        
-        result = test_trustpilot_reviews("www.amazon.com")
-        
-        self.assertEqual(result["source"], "Trustpilot Scraper")
-        self.assertEqual(result["status"], "No reviews found")
-        self.assertEqual(result["feasibility"], "Low-Medium")
-        self.assertIn("未解析出评论元素", result["details"])
-
-    @patch("requests.get")
-    def test_trustpilot_reviews_non_200(self, mock_get):
-        """测试 Trustpilot 返回非 200 状态的分支"""
-        mock_response = MagicMock()
-        mock_response.status_code = 403
-        mock_get.return_value = mock_response
-        
-        result = test_trustpilot_reviews("www.amazon.com")
-        
-        self.assertEqual(result["source"], "Trustpilot Scraper")
-        self.assertEqual(result["status"], "HTTP 403")
-        self.assertEqual(result["feasibility"], "Low")
-        self.assertIn("非 200 状态码", result["details"])
-
-    @patch("requests.get")
-    def test_trustpilot_reviews_exception(self, mock_get):
-        """测试 Trustpilot 异常分支"""
-        mock_get.side_effect = Exception("Read Timeout")
-        
-        result = test_trustpilot_reviews("www.amazon.com")
-        
-        self.assertEqual(result["source"], "Trustpilot Scraper")
-        self.assertEqual(result["status"], "Error")
-        self.assertEqual(result["feasibility"], "Low")
-        self.assertIn("Read Timeout", result["details"])
+        result = scrape_wordpress()
+        self.assertEqual(len(result), 0)
 
 if __name__ == "__main__":
     unittest.main()

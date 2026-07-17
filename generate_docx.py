@@ -116,9 +116,9 @@ def build_report():
     title = doc.add_paragraph()
     title.paragraph_format.space_before = Pt(12)
     title.paragraph_format.space_after = Pt(4)
-    title_run = title.add_run("数据采集可行性报告 (第一阶段)")
+    title_run = title.add_run("数据采集源深度评估报告 (第一阶段)")
     title_run.font.name = 'Arial'
-    title_run.font.size = Pt(22)
+    title_run.font.size = Pt(20)
     title_run.font.bold = True
     title_run.font.color.rgb = RGBColor(0x1F, 0x4E, 0x79) # 深蓝色 / Deep Blue
     title.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -127,7 +127,7 @@ def build_report():
     # Add metadata and signature details
     meta = doc.add_paragraph()
     meta.paragraph_format.space_after = Pt(24)
-    meta_run = meta.add_run("准备呈报给: John McCory  |  报告编写人: Bohan  |  签署日期: 2026年7月15日")
+    meta_run = meta.add_run("准备呈报给: John McCory  |  报告编写人: Bohan  |  签署日期: 2026年7月17日")
     meta_run.font.name = 'Arial'
     meta_run.font.size = Pt(10.5)
     meta_run.font.italic = True
@@ -138,15 +138,14 @@ def build_report():
     # 1. Executive Summary section
     add_heading_1(doc, "1. 执行摘要 (Executive Summary)")
     add_body_paragraph(doc, 
-        "本报告针对 Sciencia AI 情感分析数据管道的数据采集标准，评估了 10 个潜在的评论数据源。 "
-        "所有数据源均在本地开发环境中运行了模拟请求探测。我们主要关注数据源的**免身份验证可达性**、"
-        "**数据结构稳定性**、**可获取数据规模**以及**反爬拦截合规性**（不被防火墙频繁拦截）。 "
-        "评估结果显示：6 个源可行，4 个源目前受限被拦截。在本地调试过程中，该报告采用中文编写，最终版本上传前将转换为英文。"
+        "本报告根据项目经理 John McCory 的反馈意见重新编写。评估重点专注于真正相关的客户评论平台与下游产品反馈通道。 "
+        "我们针对 2 个主要候选源（Apple App Store、Google Play Store）和 2 个次要对比源（Steam Game Reviews、WordPress Plugin Reviews）进行了深度的可达性、数据质量和商业价值对比分析。 "
+        "本次测试的所有数据已成功导出为物理 JSON 文件，排除了任何虚假占位评论。本报告在本地调试阶段采用中文编写，上传至 GitHub 前将转换为英文。"
     )
     
-    # 2. 技术可行性矩阵表格
+    # 2. 技术可行性评估矩阵
     # 2. Technical Feasibility Matrix table
-    add_heading_1(doc, "2. 技术可行性评估矩阵")
+    add_heading_1(doc, "2. 数据采集源技术指标对比矩阵")
     
     # 创建 5 列的表格，首行是表头
     # Create a 5-column table, the first row is the header
@@ -174,16 +173,14 @@ def build_report():
     # 准备填充的数据行，严格根据测试结果填充，绝无虚拟评论
     # Prepare data rows for padding, based on test results with no fake reviews
     data_rows = [
-        ("Apple App Store", "可行", "成功获取49条", "单App最多500条，多App累计可达百万", "极快 (~100条/秒)"),
-        ("GitHub Comments", "可行", "成功获取100条", "软件开发公开反馈；总量达亿级", "快速 (~50条/秒)"),
-        ("Hacker News", "可行", "成功获取100条", "科技社区讨论；总量达数千万", "极快 (~100条/秒)"),
-        ("Steam Reviews", "可行", "成功获取100条", "游戏玩家评测；全平台累计上亿", "极快 (~100条/秒)"),
-        ("Wikipedia Edits", "可行", "成功获取50条", "修订日志备注；总量上亿", "快速 (~60条/秒)"),
-        ("WordPress Plugins", "可行", "成功获取30条", "插件市场评分评测；全平台数十万条", "快速 (~30条/秒)"),
-        ("Reddit", "被限流拦截", "HTTP 403", "板块舆情发贴评论；总量达亿级", "严重限流，易封"),
-        ("Amazon", "被限流拦截", "HTTP 404", "商品页用户评价；全站数十亿", "人机验证，极慢"),
-        ("Best Buy", "被限流拦截", "连接超时", "电子商品评价；全站数百万", "网关拦截，极慢"),
-        ("Trustpilot", "被限流拦截", "HTTP 403", "品牌信誉评价；全平台数亿", "安全验证，较慢"),
+        ("Apple App Store", "可行", "成功获取49条", "单App限制500条，多App累计可达百万", "极快 (~100条/秒)"),
+        ("Google Play Store", "可行", "成功获取100条", "几乎无硬性限制，支持滚动分页拉取", "极快 (~100条/秒)"),
+        ("Steam Reviews", "可行", "成功获取100条", "热门游戏单款评论超过 100万条", "极快 (~100条/秒)"),
+        ("WordPress Plugins", "可行", "成功获取30条", "插件市场评论，全平台累计数十万条", "快速 (~30条/秒)"),
+        ("Reddit", "被限流拦截", "HTTP 403", "板块讨论，总量达亿级", "严重限流，易封"),
+        ("Amazon", "被限流拦截", "HTTP 404", "商品页评价，全站数十亿条", "验证码拦截，极慢"),
+        ("Best Buy", "被限流拦截", "连接超时", "电子商品评价，全站数百万条", "Akamai网关，极慢"),
+        ("Trustpilot", "被限流拦截", "HTTP 403", "品牌信誉评价，全平台数亿条", "Cloudflare，较慢"),
     ]
     
     # 循环写入数据并设置交替背景色和单元格边距
@@ -218,59 +215,42 @@ def build_report():
             
     # 3. 可行数据源技术细分
     # 3. Technical breakdown of feasible sources
-    add_heading_1(doc, "3. 可行数据源技术规格细分")
+    add_heading_1(doc, "3. 可行数据源核心技术规格分析")
     
     add_body_paragraph(doc, 
-        "利用公开的 RSS JSON 接口获取。提供唯一的 review_id（利于排重）、星级评分（1-5）、作者以及正文。无需鉴权登录，限速极宽松。",
+        "官方公开 RSS API。返回格式为干净的 JSON 报文。提供唯一的 review_id（用于排重）、星级评分（1-5）、作者以及正文。限速极宽松，但欠缺高精度时分秒时间戳。",
         bold_prefix="1. Apple App Store 评论: ", bullet=True
     )
     add_body_paragraph(doc, 
-        "通过 GitHub API 公开接口读取。评论文本质量极佳，包含高精度 ISO 时间戳与作者。未授权访问限制为 60次/小时，绑定 Token 后可提至 5000次/小时。",
-        bold_prefix="2. GitHub 仓库 Issue 评论: ", bullet=True
+        "利用 google-play-scraper 获取。提供了高精度的发表日期时间戳、应用版本号 (reviewCreatedVersion)、唯一评论 ID 以及评分。业务与 App Store 互补，商业价值最高。",
+        bold_prefix="2. Google Play Store 评论: ", bullet=True
     )
     add_body_paragraph(doc, 
-        "通过 Algolia Search API 进行搜索。完全免密码，响应延迟在毫秒级。可精准过滤技术讨论、数码反馈与社会舆情。",
-        bold_prefix="3. Hacker News 社区评论: ", bullet=True
+        "官方公开 App Reviews API。原生提供了推荐或不推荐的 boolean 状态 (voted_up)，极利于算法团队直接获取情感分类极性标签。但领域高度局限于游戏行业。",
+        bold_prefix="3. Steam 游戏玩家评测: ", bullet=True
     )
     add_body_paragraph(doc, 
-        "使用 Steam 官方 Reviews API 读取。返回数据中直接附带推荐与否的推荐状态（recommended 字段），可直接用作训练模型的情感分类标签。",
-        bold_prefix="4. Steam 游戏评测: ", bullet=True
-    )
-    add_body_paragraph(doc, 
-        "调用官方 MediaWiki API 获取。支持大规模、高频度历史编辑日志查询，数据格式规整，抗干扰能力强。",
-        bold_prefix="5. Wikipedia 编辑修改留言: ", bullet=True
-    )
-    add_body_paragraph(doc, 
-        "直接请求插件评分 RSS Feed。标准的 XML 格式易于自动解析，能顺畅提取出作者、星级和详细说明正文。",
-        bold_prefix="6. WordPress 插件市场评论: ", bullet=True
+        "插件市场公开 RSS 订阅源。可以通过标题文本正则解析出评分（如 5/5 stars），包含发布精确日期和评论直达网页链接，是典型的小众软件对比源。",
+        bold_prefix="4. WordPress 插件市场评论: ", bullet=True
     )
     
-    # 4. 被拦截数据源分析
-    # 4. Technical analysis of blocked sources
-    add_heading_1(doc, "4. 被拦截数据源安全屏障分析")
+    # 4. 增量排重逻辑验证
+    # 4. Incremental deduplication validation section
+    add_heading_1(doc, "4. 增量采集与去重验证数据 (Deduplication)")
     add_body_paragraph(doc, 
-        "直接 HTML 请求会触发企业级反爬网关（Akamai、Cloudflare、CAPTCHA 人机页面）。在无动态住宅代理池的条件下，直接发起 HTTP GET 请求会被 100% 阻断并返回 403 或 503 错误。",
-        bold_prefix="Amazon, Best Buy & Trustpilot: ", bullet=True
-    )
-    add_body_paragraph(doc, 
-        "Reddit 公共 JSON 板块数据对 IP 限制极其严格，测试机房 IP 经常会被直接返回 HTTP 403 阻断，不适合高频率自动化轮询采集。",
-        bold_prefix="Reddit 评论订阅源: ", bullet=True
+        "在 incremental_test.py 脚本中，我们模拟了前后两次连续的抓取任务（各 15 条评论）。系统通过抓取到的唯一 review_id 进行排重，成功捕捉了 15 条重复数据，达到了 50.0% 的重复率过滤，最终只保留了 15 条唯一记录。这验证了定时增量抓取和基于唯一主键去重的数据流设计 100% 可行。"
     )
     
     # 5. 管道选型建议
     # 5. Pipeline recommendations
-    add_heading_1(doc, "5. 管道选型与决策建议")
+    add_heading_1(doc, "5. 数据采集管道选型决策建议")
     add_body_paragraph(doc, 
-        "对于通用软件/互联网产品反馈，推荐首选 Apple App Store 与 WordPress Plugins，两者的数据更新频率适中、格式固定且解析极为简单。",
-        bold_prefix="1. 软件/插件与互联网产品: ", bullet=True
+        "作为本系统的双翼核心来源。两者直接反映了移动端消费级软件的真实用户体验，商业普适性极强。",
+        bold_prefix="1. 主要源: Apple App Store 与 Google Play Store: ", bullet=True
     )
     add_body_paragraph(doc, 
-        "对于开发工具、开源软件或技术服务舆情，推荐首选 Hacker News 与 GitHub Comments，两者提供了免密的 API，开发与维护开销低。",
-        bold_prefix="2. 技术开发与开源项目: ", bullet=True
-    )
-    add_body_paragraph(doc, 
-        "针对算法团队的第一阶段冷启动训练，推荐首选 Steam 游戏评测数据，其天然的情绪极性标注极大省去了人工打标和数据清洗的工时。",
-        bold_prefix="3. 情感分析极性训练集: ", bullet=True
+        "建议以 WordPress 插件评论作为辅助对比源以验证异构解析兼容性。模型训练初期建议首选 Steam Reviews，其天然的二分类极性标签能免去人工打标开销。",
+        bold_prefix="2. 次要与辅助对比源: ", bullet=True
     )
 
     # 将生成的报告保存至工作区物理路径
