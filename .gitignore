@@ -131,3 +131,7 @@ cython_debug/
 # IDE files
 .vscode/
 .idea/
+
+# Local scratch directories
+scratch/
+
