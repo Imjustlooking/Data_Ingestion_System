@@ -170,8 +170,9 @@ def main():
     for cat in categorized_data:
         categorized_data[cat].sort(key=lambda x: x["time"], reverse=True)
 
-    # 生成树状缩进格式的 Markdown 文档
-    report_path = "E:/Documents/123/scraped_reviews_report.md"
+    # 生成树状缩进格式的 Markdown 归档文档
+    # Generate the indented tree-like Markdown archived report
+    report_path = "E:/Documents/123/reports/bestbuy_scraped_reviews_report.md"
     
     with open(report_path, "w", encoding="utf-8") as f:
         # 1. 标题

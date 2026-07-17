@@ -25,7 +25,7 @@
 
 ### 1. Apple App Store (RSS JSON)
 - **Ingestion 方式**: 官方公开 RSS 订阅源接口。
-- **技术优势**: 格式为纯净的 JSON 报文，无需进行网页 HTML DOM 解析。原生返回了唯一的 `review_id`（利于增量去重）、评分 (1-5)、作者及正文，调用频率限制非常宽松。
+- **技术优势**: 格式为纯净 of JSON 报文，无需进行网页 HTML DOM 解析。原生返回了唯一的 `review_id`（利于增量去重）、评分 (1-5)、作者及正文，调用频率限制非常宽松。
 - **验证链接**: [Apple App Store 详情页](https://apps.apple.com/us/app/slack/id618783545)
 
 ### 2. GitHub Comments
