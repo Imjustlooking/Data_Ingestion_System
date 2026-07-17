@@ -1,3 +1,3 @@
 # Project 123
 
-A basic Python project.
+A place yet to be
