@@ -20,10 +20,12 @@ from scrapers import (
     check_trustpilot_feasibility
 )
 
-# 统一输出到 datasets/ 目录中
-# Output datasets directly into the existing datasets/ directory
-OUTPUT_DIR = "E:/Documents/123/datasets"
+# 统一输出到工作区根目录下的 datasets/ 目录中（消除硬编码绝对路径）
+# Output datasets directly into the relative datasets/ directory (eliminating hardcoded absolute path)
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+OUTPUT_DIR = os.path.join(BASE_DIR, "datasets")
 os.makedirs(OUTPUT_DIR, exist_ok=True)
+
 
 # 运行数据采集任务的函数
 # Function to run review data ingestion

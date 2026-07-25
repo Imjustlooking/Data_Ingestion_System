@@ -242,10 +242,18 @@ def scrape_wordpress(config: dict) -> list[dict]:
 # 3. Feasibility Connectivity Checking APIs
 # ====================================================
 
-def check_app_store_feasibility(app_id="618783545") -> dict:
-    """诊断 App Store RSS JSON 可达性。"""
+def check_app_store_feasibility(app_id: str = "618783545") -> dict:
+    """
+    诊断 Apple App Store RSS JSON 的技术可达性。
+    Diagnose the technical connectivity of the Apple App Store RSS JSON feed.
+
+    :param app_id: App Store 应用标识 / App Store ID
+    :return: 包含诊断指标和详情描述的字典 / Dictionary containing diagnostic metrics and details
+    """
     url = f"https://itunes.apple.com/us/rss/customerreviews/limit=10/id={app_id}/json"
     try:
+        # 显式设置 10 秒超时
+        # Explicitly set 10-second timeout
         response = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=10)
         if response.status_code == 200:
             data = response.json()
@@ -253,27 +261,76 @@ def check_app_store_feasibility(app_id="618783545") -> dict:
             if isinstance(entries, list) and len(entries) > 1:
                 rating = entries[1].get("im:rating", {}).get("label", "N/A")
                 content = entries[1].get("content", {}).get("label", "").strip()[:50] + "..."
-                return {"source": "Apple App Store", "status": "Success", "feasibility": "High", "details": f"成功获取到 {len(entries)-1} 条真实评论。样例评分: {rating}, 内容: {content}"}
-            return {"source": "Apple App Store", "status": "Success (Empty)", "feasibility": "Medium", "details": "接口响应成功，但未解析出有效的评论数据列表。"}
-        return {"source": "Apple App Store", "status": f"HTTP {response.status_code}", "feasibility": "Low", "details": f"服务器返回了非 200 的状态码: {response.status_code}"}
+                return {
+                    "source": "Apple App Store",
+                    "status": "Success",
+                    "feasibility": "High",
+                    "details": f"成功获取到 {len(entries)-1} 条真实评论。样例评分: {rating}, 内容: {content}"
+                }
+            return {
+                "source": "Apple App Store",
+                "status": "Success (Empty)",
+                "feasibility": "Medium",
+                "details": "接口响应成功，但未解析出有效的评论数据列表。"
+            }
+        return {
+            "source": "Apple App Store",
+            "status": f"HTTP {response.status_code}",
+            "feasibility": "Low",
+            "details": f"服务器返回了非 200 的状态码: {response.status_code}"
+        }
     except Exception as e:
-        return {"source": "Apple App Store", "status": "Error", "feasibility": "Low", "details": f"网络请求或解析异常: {str(e)}"}
+        return {
+            "source": "Apple App Store",
+            "status": "Error",
+            "feasibility": "Low",
+            "details": f"网络请求或解析异常: {str(e)}"
+        }
 
-def check_play_store_feasibility(app_id="com.Slack") -> dict:
-    """诊断 Google Play 可达性。"""
+
+def check_play_store_feasibility(app_id: str = "com.Slack") -> dict:
+    """
+    诊断 Google Play Store 的技术可达性。
+    Diagnose the technical connectivity of the Google Play Store.
+
+    :param app_id: Google Play 唯一包名 / Google Play unique package ID
+    :return: 包含诊断指标和详情描述的字典 / Dictionary containing diagnostic metrics and details
+    """
     try:
         result, _ = play_store_reviews(app_id, lang='en', country='us', sort=Sort.NEWEST, count=10)
         if result:
             sample = result[0]
             rating = sample.get("score", "N/A")
             content = sample.get("content", "").strip()[:50] + "..."
-            return {"source": "Google Play Store", "status": "Success", "feasibility": "High", "details": f"成功获取到 {len(result)} 条评论。样例评分: {rating}, 内容: {content}"}
-        return {"source": "Google Play Store", "status": "Success (Empty)", "feasibility": "Medium", "details": "google-play-scraper 库执行成功，但没有返回任何评论数据。"}
+            return {
+                "source": "Google Play Store",
+                "status": "Success",
+                "feasibility": "High",
+                "details": f"成功获取到 {len(result)} 条评论。样例评分: {rating}, 内容: {content}"
+            }
+        return {
+            "source": "Google Play Store",
+            "status": "Success (Empty)",
+            "feasibility": "Medium",
+            "details": "google-play-scraper 库执行成功，但没有返回任何评论数据。"
+        }
     except Exception as e:
-        return {"source": "Google Play Store", "status": "Error", "feasibility": "Low", "details": f"抓取库运行抛出异常: {str(e)}"}
+        return {
+            "source": "Google Play Store",
+            "status": "Error",
+            "feasibility": "Low",
+            "details": f"抓取库运行抛出异常: {str(e)}"
+        }
 
-def check_steam_feasibility(app_id="292030") -> dict:
-    """诊断 Steam 可达性。"""
+
+def check_steam_feasibility(app_id: str = "292030") -> dict:
+    """
+    诊断 Steam Game Reviews API 的技术可达性。
+    Diagnose the technical connectivity of the Steam Game Reviews public API.
+
+    :param app_id: Steam 游戏标识 ID / Steam game application ID
+    :return: 包含诊断指标和详情描述的字典 / Dictionary containing diagnostic metrics and details
+    """
     url = f"https://store.steampowered.com/appreviews/{app_id}?json=1&num_per_page=10"
     try:
         response = requests.get(url, headers=HEADERS, timeout=10)
@@ -283,14 +340,41 @@ def check_steam_feasibility(app_id="292030") -> dict:
             if reviews:
                 rating = "Recommended" if reviews[0].get("voted_up", True) else "Not Recommended"
                 content = reviews[0].get("review", "").strip()[:50] + "..."
-                return {"source": "Steam Game Reviews", "status": "Success", "feasibility": "High", "details": f"成功获取到 {len(reviews)} 条玩家评测。样例推荐状态: {rating}, 内容: {content}"}
-            return {"source": "Steam Game Reviews", "status": "Success (Empty)", "feasibility": "Medium", "details": "API 访问正常，但未查询到评论列表。"}
-        return {"source": "Steam Game Reviews", "status": f"API 返回非 200 代码: {response.status_code}", "feasibility": "Low", "details": f"API 返回非 200 代码: {response.status_code}"}
+                return {
+                    "source": "Steam Game Reviews",
+                    "status": "Success",
+                    "feasibility": "High",
+                    "details": f"成功获取到 {len(reviews)} 条玩家评测。样例推荐状态: {rating}, 内容: {content}"
+                }
+            return {
+                "source": "Steam Game Reviews",
+                "status": "Success (Empty)",
+                "feasibility": "Medium",
+                "details": "API 访问正常，但未查询到评论列表。"
+            }
+        return {
+            "source": "Steam Game Reviews",
+            "status": f"API 返回非 200 代码: {response.status_code}",
+            "feasibility": "Low",
+            "details": f"API 返回非 200 代码: {response.status_code}"
+        }
     except Exception as e:
-        return {"source": "Steam Game Reviews", "status": "Error", "feasibility": "Low", "details": f"网络异常或解析失败: {str(e)}"}
+        return {
+            "source": "Steam Game Reviews",
+            "status": "Error",
+            "feasibility": "Low",
+            "details": f"网络异常或解析失败: {str(e)}"
+        }
 
-def check_wordpress_feasibility(plugin_name="akismet") -> dict:
-    """诊断 WordPress 插件市场评论可达性。"""
+
+def check_wordpress_feasibility(plugin_name: str = "akismet") -> dict:
+    """
+    诊断 WordPress 插件市场评论 RSS feed 的技术可达性。
+    Diagnose the technical connectivity of the WordPress Plugin review RSS feed.
+
+    :param plugin_name: 插件简称名称 / Plugin slug name
+    :return: 包含诊断指标和详情描述的字典 / Dictionary containing diagnostic metrics and details
+    """
     url = f"https://wordpress.org/support/plugin/{plugin_name}/reviews/feed/"
     try:
         response = requests.get(url, headers=HEADERS, timeout=10)
@@ -301,56 +385,171 @@ def check_wordpress_feasibility(plugin_name="akismet") -> dict:
                 title = items[0].find("title").text.strip() if items[0].find("title") else "No Title"
                 desc_el = items[0].find("description")
                 content = BeautifulSoup(desc_el.text, "html.parser").text.strip()[:50] + "..." if desc_el else "No Content"
-                return {"source": "WordPress Plugins", "status": "Success", "feasibility": "High", "details": f"成功获取到 {len(items)} 条 RSS 评论。最新标题: {title}, 内容: {content}"}
-            return {"source": "WordPress Plugins", "status": "Success (Empty)", "feasibility": "Medium", "details": "XML 解析成功，但未在 RSS 中匹配到 item 节点。"}
-        return {"source": "WordPress Plugins", "status": f"HTTP {response.status_code}", "feasibility": "Low", "details": f"WordPress 返回了非 200 代码: {response.status_code}"}
+                return {
+                    "source": "WordPress Plugins",
+                    "status": "Success",
+                    "feasibility": "High",
+                    "details": f"成功获取到 {len(items)} 条 RSS 评论。最新标题: {title}, 内容: {content}"
+                }
+            return {
+                "source": "WordPress Plugins",
+                "status": "Success (Empty)",
+                "feasibility": "Medium",
+                "details": "XML 解析成功，但未在 RSS 中匹配到 item 节点。"
+            }
+        return {
+            "source": "WordPress Plugins",
+            "status": f"HTTP {response.status_code}",
+            "feasibility": "Low",
+            "details": f"WordPress 返回了非 200 代码: {response.status_code}"
+        }
     except Exception as e:
-        return {"source": "WordPress Plugins", "status": "Error", "feasibility": "Low", "details": f"网络请求异常: {str(e)}"}
+        return {
+            "source": "WordPress Plugins",
+            "status": "Error",
+            "feasibility": "Low",
+            "details": f"网络请求异常: {str(e)}"
+        }
+
 
 def check_reddit_feasibility() -> dict:
-    """诊断 Reddit 拦截率。"""
+    """
+    诊断 Reddit comments 接口的在线拦截率与技术可行性。
+    Diagnose the block rate and technical feasibility of the Reddit comments API.
+
+    :return: 包含诊断指标和详情描述的字典 / Dictionary containing diagnostic metrics and details
+    """
     url = "https://www.reddit.com/r/technology/comments.json?limit=5"
     try:
         response = requests.get(url, headers=HEADERS, timeout=10)
         if response.status_code == 200:
-            return {"source": "Reddit", "status": "Success", "feasibility": "Medium-Low", "details": "请求成功返回 200 并获取 JSON 数据。"}
-        return {"source": "Reddit", "status": f"Blocked (HTTP {response.status_code})", "feasibility": "Low", "details": f"被 Reddit 板块频控机制封锁，状态码: {response.status_code}"}
+            return {
+                "source": "Reddit",
+                "status": "Success",
+                "feasibility": "Medium-Low",
+                "details": "请求成功返回 200 并获取 JSON 数据。"
+            }
+        return {
+            "source": "Reddit",
+            "status": f"Blocked (HTTP {response.status_code})",
+            "feasibility": "Low",
+            "details": f"被 Reddit 板块频控机制封锁，状态码: {response.status_code}"
+        }
     except Exception as e:
-        return {"source": "Reddit", "status": "Error", "feasibility": "Low", "details": f"请求发生异常: {str(e)}"}
+        return {
+            "source": "Reddit",
+            "status": "Error",
+            "feasibility": "Low",
+            "details": f"请求发生异常: {str(e)}"
+        }
+
 
 def check_amazon_feasibility() -> dict:
-    """诊断 Amazon 拦截率。"""
+    """
+    诊断 Amazon 商品评论页面的在线拦截率与反爬网关阻断情况。
+    Diagnose the block rate and bot detection gateway status of the Amazon product reviews page.
+
+    :return: 包含诊断指标和详情描述的字典 / Dictionary containing diagnostic metrics and details
+    """
     url = "https://www.amazon.com/product-reviews/B08N5LNQCX"
     try:
         response = requests.get(url, headers=HEADERS, timeout=10)
         if response.status_code == 200:
             if "captcha" in response.text.lower() or "robot" in response.text.lower():
-                return {"source": "Amazon", "status": "Blocked (CAPTCHA)", "feasibility": "Low", "details": "亚马逊安全机制拦截，重定向到了人机图形验证码页面。"}
-            return {"source": "Amazon", "status": "Success", "feasibility": "Medium-Low", "details": "成功获取商品评论页 HTML。"}
-        return {"source": "Amazon", "status": f"HTTP {response.status_code}", "feasibility": "Low", "details": f"被亚马逊网关拦截阻断，状态码: {response.status_code}"}
+                return {
+                    "source": "Amazon",
+                    "status": "Blocked (CAPTCHA)",
+                    "feasibility": "Low",
+                    "details": "亚马逊安全机制拦截，重定向到了人机图形验证码页面。"
+                }
+            return {
+                "source": "Amazon",
+                "status": "Success",
+                "feasibility": "Medium-Low",
+                "details": "成功获取商品评论页 HTML。"
+            }
+        return {
+            "source": "Amazon",
+            "status": f"HTTP {response.status_code}",
+            "feasibility": "Low",
+            "details": f"被亚马逊网关拦截阻断，状态码: {response.status_code}"
+        }
     except Exception as e:
-        return {"source": "Amazon", "status": "Error", "feasibility": "Low", "details": f"请求发生异常: {str(e)}"}
+        return {
+            "source": "Amazon",
+            "status": "Error",
+            "feasibility": "Low",
+            "details": f"请求发生异常: {str(e)}"
+        }
+
 
 def check_bestbuy_feasibility() -> dict:
-    """诊断 Best Buy 拦截率。"""
+    """
+    诊断 Best Buy 评论页面的在线拦截率与 Akamai 防火墙防护情况。
+    Diagnose the block rate and Akamai firewall block status of the Best Buy reviews page.
+
+    :return: 包含诊断指标和详情描述的字典 / Dictionary containing diagnostic metrics and details
+    """
     url = "https://www.bestbuy.com/site/reviews/5721600"
     try:
         response = requests.get(url, headers=HEADERS, timeout=10)
         if response.status_code == 200:
-            return {"source": "Best Buy", "status": "Success", "feasibility": "Medium-Low", "details": "当前成功访问，但存在高级 Akamai 安全网关防护。"}
-        return {"source": "Best Buy", "status": f"HTTP {response.status_code}", "feasibility": "Low", "details": f"被 Akamai 安全网关阻断，状态码: {response.status_code}"}
+            return {
+                "source": "Best Buy",
+                "status": "Success",
+                "feasibility": "Medium-Low",
+                "details": "当前成功访问，但存在高级 Akamai 安全网关防护。"
+            }
+        return {
+            "source": "Best Buy",
+            "status": f"HTTP {response.status_code}",
+            "feasibility": "Low",
+            "details": f"被 Akamai 安全网关阻断，状态码: {response.status_code}"
+        }
     except Exception as e:
-        return {"source": "Best Buy", "status": "Blocked (Timeout)", "feasibility": "Low", "details": f"请求连接发生超时或重连失败: {str(e)}"}
+        return {
+            "source": "Best Buy",
+            "status": "Blocked (Timeout)",
+            "feasibility": "Low",
+            "details": f"请求连接发生超时或重连失败: {str(e)}"
+        }
+
 
 def check_trustpilot_feasibility() -> dict:
-    """诊断 Trustpilot 拦截率。"""
+    """
+    诊断 Trustpilot 评论页面的在线拦截率与 Cloudflare 质询防护情况。
+    Diagnose the block rate and Cloudflare challenge shield status of the Trustpilot reviews page.
+
+    :return: 包含诊断指标和详情描述的字典 / Dictionary containing diagnostic metrics and details
+    """
     url = "https://www.trustpilot.com/review/www.slack.com"
     try:
         response = requests.get(url, headers=HEADERS, timeout=10)
         if response.status_code == 200:
             if "cloudflare" in response.text.lower() or "challenge-platform" in response.text.lower():
-                return {"source": "Trustpilot", "status": "Blocked (Cloudflare)", "feasibility": "Low", "details": "Trustpilot 启用了 Cloudflare 人机安全质询防护。"}
-            return {"source": "Trustpilot", "status": "Success", "feasibility": "Medium-Low", "details": "当前获取成功，但 Cloudflare 盾可能随机触发。"}
-        return {"source": "Trustpilot", "status": f"Blocked (HTTP {response.status_code})", "feasibility": "Low", "details": f"服务器拒绝请求或安全过滤，状态码: {response.status_code}"}
+                return {
+                    "source": "Trustpilot",
+                    "status": "Blocked (Cloudflare)",
+                    "feasibility": "Low",
+                    "details": "Trustpilot 启用了 Cloudflare 人机安全质询防护。"
+                }
+            return {
+                "source": "Trustpilot",
+                "status": "Success",
+                "feasibility": "Medium-Low",
+                "details": "当前获取成功，但 Cloudflare 盾可能随机触发。"
+            }
+        return {
+            "source": "Trustpilot",
+            "status": f"Blocked (HTTP {response.status_code})",
+            "feasibility": "Low",
+            "details": f"服务器拒绝请求或安全过滤，状态码: {response.status_code}"
+        }
     except Exception as e:
-        return {"source": "Trustpilot", "status": "Error", "feasibility": "Low", "details": f"请求发生异常: {str(e)}"}
+        return {
+            "source": "Trustpilot",
+            "status": "Error",
+            "feasibility": "Low",
+            "details": f"请求发生异常: {str(e)}"
+        }
+
