@@ -1,9 +1,5 @@
 # Sciencia AI - Customer Feedback Data Ingestion & Quality Assessment Pipeline
 # (客户反馈数据采集与质量评估管道)
-
-[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-
 ---
 
 ## 1. Project Purpose (项目目标)
