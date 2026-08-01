@@ -8,7 +8,7 @@ import json
 # Add the project root directory to sys.path to enable proper importing of the scrapers module from root
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from scrapers import (
+from phase1.scrapers import (
     CANDIDATES,
     scrape_app_store,
     scrape_play_store,

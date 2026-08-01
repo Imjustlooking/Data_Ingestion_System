@@ -14,7 +14,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 # 导入被测试的抓取和可行性评估函数
 # Import the scraper and feasibility assessment functions under test
-from scrapers import (
+from phase1.scrapers import (
     scrape_app_store,
     scrape_play_store,
     scrape_steam,
@@ -76,7 +76,7 @@ class TestScraperAndFeasibility(unittest.TestCase):
         self.assertEqual(result[0]["time"], "2026-07-17 12:00:00")
         self.assertIn("retrieved_at", result[0])
 
-    @patch("scrapers.play_store_reviews")
+    @patch("phase1.scrapers.play_store_reviews")
     def test_scrape_play_store_success(self, mock_play_reviews):
         """测试 Google Play Store 成功抓取并解析的 Happy Path"""
         mock_play_reviews.return_value = (
@@ -197,7 +197,7 @@ class TestScraperAndFeasibility(unittest.TestCase):
         self.assertEqual(res["feasibility"], "High")
         self.assertEqual(res["status"], "Success")
 
-    @patch("scrapers.play_store_reviews")
+    @patch("phase1.scrapers.play_store_reviews")
     def test_feasibility_play_store_success(self, mock_play_reviews):
         """测试 Google Play 可行性报告成功生成"""
         mock_play_reviews.return_value = ([{"score": 5, "content": "Good App"}], None)

@@ -10,7 +10,7 @@ import sys
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_DIR)
 
-from validation import (
+from phase1.validation import (
     fetch_app_store_reviews,
     fetch_play_store_reviews,
     evaluate_source_quality,
@@ -23,7 +23,7 @@ class TestValidationPipeline(unittest.TestCase):
     Unit test suite for the controlled validation pipeline with 100% offline network mocking.
     """
 
-    @patch('validation.requests.get')
+    @patch('phase1.validation.requests.get')
     def test_fetch_app_store_reviews_success(self, mock_get):
         """
         测试 Apple App Store RSS 评论解析 Happy Path (离线 Mock)。
@@ -61,7 +61,7 @@ class TestValidationPipeline(unittest.TestCase):
         self.assertIn("retrieved_at", reviews[0])
         self.assertEqual(reviews[0]["time"], "2026-07-20 14:30:00")
 
-    @patch('validation.requests.get')
+    @patch('phase1.validation.requests.get')
     def test_fetch_app_store_reviews_network_timeout(self, mock_get):
         """
         测试 Apple App Store 遇到网络超时异常时的处理（无合成 Fallback 数据）。
@@ -75,7 +75,7 @@ class TestValidationPipeline(unittest.TestCase):
         # Verify system returns 0 entries without injecting synthetic fallbacks
         self.assertEqual(len(reviews), 0)
 
-    @patch('validation.play_store_reviews')
+    @patch('phase1.validation.play_store_reviews')
     def test_fetch_play_store_reviews_success(self, mock_play_reviews):
         """
         测试 Google Play Store 评论解析 Happy Path (离线 Mock)。
@@ -110,7 +110,7 @@ class TestValidationPipeline(unittest.TestCase):
         测试 IngestionRunTracker 日志保存与错误记录功能。
         Test IngestionRunTracker error tracking and log saving capabilities.
         """
-        from validation import IngestionRunTracker
+        from phase1.validation import IngestionRunTracker
         tracker = IngestionRunTracker("test_run_logs.json")
         tracker.record_run("Slack", "Apple App Store", "FAILED", 0, "Connection timed out")
         
@@ -184,14 +184,14 @@ class TestValidationPipeline(unittest.TestCase):
         self.assertEqual(metrics["missing_version_rate_pct"], 50.0)
         self.assertEqual(metrics["low_signal_rate_pct"], 50.0)
 
-    @patch('validation.open', create=True)
-    @patch('validation.os.makedirs')
+    @patch('phase1.validation.open', create=True)
+    @patch('phase1.validation.os.makedirs')
     def test_write_validation_report_io_mock(self, mock_makedirs, mock_open):
         """
         测试诊断评估报告生成与写入的正确性 (离线 Mock 物理 I/O)。
         Test validation report writing correctness with offline mock IO.
         """
-        from validation import write_validation_report
+        from phase1.validation import write_validation_report
         
         mock_file = MagicMock()
         mock_open.return_value.__enter__.return_value = mock_file

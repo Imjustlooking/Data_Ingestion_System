@@ -10,7 +10,7 @@ from google_play_scraper import Sort, reviews as play_store_reviews
 
 # 确保将项目根目录加入模块搜索路径
 # Ensure project root directory is in system path
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(BASE_DIR)
 
 # 统一输出路径：datasets/
@@ -68,10 +68,6 @@ class IngestionRunTracker:
         self.save()
 
     def record_run(self, app_name: str, store: str, status: str, count: int, error_details: str = None):
-        """
-        仅在抓取失败或返回为空时记录运行日志与错误信息。
-        Record and append a single ingestion run error log entry ONLY when status is not SUCCESS.
-        """
         if status == "SUCCESS":
             return None
         log_entry = {
@@ -95,15 +91,6 @@ class IngestionRunTracker:
 # ====================================================
 
 def fetch_app_store_reviews(app_name: str, app_id: str, tracker: IngestionRunTracker = None, **kwargs) -> list[dict]:
-    """
-    通过 iTunes RSS 接口批量采集 Apple App Store 评论数据，未成功获取时真实保留错误原因。
-    Batch fetch Apple App Store reviews, preserving exact error details if fetch fails or returns empty.
-    
-    :param app_name: 应用名称 / App name
-    :param app_id: App Store 唯一标识符 / App Store ID
-    :param tracker: 可选的运行日志追踪器 / Optional run tracker
-    :return: 提取的评论字典列表 / List of parsed review dictionaries
-    """
     reviews = []
     headers = {"User-Agent": "Mozilla/5.0"}
     url = f"https://itunes.apple.com/us/rss/customerreviews/limit=100/id={app_id}/json"
@@ -184,16 +171,6 @@ def fetch_app_store_reviews(app_name: str, app_id: str, tracker: IngestionRunTra
 
 
 def fetch_play_store_reviews(app_name: str, play_id: str, count: int = 100, tracker: IngestionRunTracker = None) -> list[dict]:
-    """
-    通过第三方开源采集库 google-play-scraper 抓取 Google Play Store 应用评论，未成功获取时真实记录错误信息。
-    Fetch Google Play Store application reviews via third-party scraper library, preserving error details if failed.
-    
-    :param app_name: 应用名称 / App name
-    :param play_id: Google Play 包名 ID / Package ID
-    :param count: 目标抓取条数 / Target count
-    :param tracker: 可选的运行日志追踪器 / Optional run tracker
-    :return: 提取的评论字典列表 / List of parsed review dictionaries
-    """
     reviews = []
     retrieved_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     error_msg = None
@@ -225,7 +202,7 @@ def fetch_play_store_reviews(app_name: str, play_id: str, count: int = 100, trac
                 "store": "Google Play Store",
                 "author": author,
                 "rating": rating,
-                "title": "",  # Google Play 源端数据不提供独立评论标题
+                "title": "",
                 "content": content,
                 "time": time_str,
                 "retrieved_at": retrieved_at,
@@ -250,10 +227,6 @@ def fetch_play_store_reviews(app_name: str, play_id: str, count: int = 100, trac
 # ====================================================
 
 class PersistentDeduplicationStore:
-    """
-    用于 5 款 App 两次连续抓取（Run 1 vs Run 2）的持久化去重存储与指标统计器。
-    Persistent deduplication store for tracking 2-run ingestion idempotency metrics across 5 apps.
-    """
     def __init__(self, store_name: str = "dedup_store.json"):
         self.store_path = os.path.join(OUTPUT_DIR, store_name)
         self.seen_ids = set()
@@ -273,10 +246,6 @@ class PersistentDeduplicationStore:
             json.dump(list(self.seen_ids), f, indent=2)
 
     def process_run(self, reviews: list[dict]) -> dict:
-        """
-        处理单轮采集数据，并精准计算 4 项去重指标。
-        Process a single ingestion run and calculate 4 exact deduplication metrics.
-        """
         fetched = len(reviews)
         inserted = 0
         skipped = 0
@@ -304,10 +273,6 @@ class PersistentDeduplicationStore:
 
 
 def save_dataset_with_metadata(filepath: str, reviews: list[dict], new_inserted_count: int = None) -> dict:
-    """
-    统一保存数据集并记录总数据量及新增数据量在 JSON 开头。
-    Save dataset with metadata (total records & new records count) placed at the beginning of the JSON object.
-    """
     total = len(reviews)
     new_count = new_inserted_count if new_inserted_count is not None else total
     updated_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -329,10 +294,6 @@ def save_dataset_with_metadata(filepath: str, reviews: list[dict], new_inserted_
 
 
 def evaluate_source_quality(dataset, source_name: str, repeat_stats: dict = None) -> dict:
-    """
-    对给定的评论数据集计算综合定量质量指标，并显式区分“核心字段完备度”与“平台特有字段完备度”。
-    Compute quantitative evaluation metrics separating core vs platform-specific fields.
-    """
     if isinstance(dataset, dict):
         dataset = dataset.get("reviews", [])
     total = len(dataset)
@@ -404,17 +365,6 @@ def evaluate_source_quality(dataset, source_name: str, repeat_stats: dict = None
 
 
 def write_validation_report(app_metrics: dict, play_metrics: dict, per_app_metrics: list[dict], dedup_stats: dict, run_logs: list[dict] = None) -> str:
-    """
-    自动将选型评估结果写入带日期的报告文件中：reports/apple_vs_play_validation_report_YYYYMMDD.md。
-    Write validation assessment report retaining strictly required feedback items to date-stamped file reports/apple_vs_play_validation_report_YYYYMMDD.md.
-
-    :param app_metrics: Apple App Store 整体指标
-    :param play_metrics: Google Play Store 整体指标
-    :param per_app_metrics: 按 5 款 App 细化的对比指标列表
-    :param dedup_stats: 2 轮连续采集的持久化去重统计结果
-    :param run_logs: 采集运行与错误保留日志列表
-    :return: 生成的报告路径
-    """
     date_str = datetime.now().strftime("%Y%m%d")
     reports_dir = os.path.join(BASE_DIR, "reports")
     os.makedirs(reports_dir, exist_ok=True)
@@ -487,10 +437,6 @@ To directly evaluate deduplication idempotency, 2 consecutive complete ingestion
 
 
 def run_validation_pipeline():
-    """
-    执行受控 Apple App Store vs. Google Play Store 2 轮连续对比抓取与质量评测。
-    Execute full controlled Apple App Store vs. Google Play Store 2-run ingestion & quality evaluation.
-    """
     print("\n" + "="*80)
     print("启动受控 Apple App Store vs. Google Play Store 2轮连续对比验证... ")
     print("Running Controlled Apple App Store vs. Google Play Store Validation Pipeline...")
@@ -505,9 +451,6 @@ def run_validation_pipeline():
     app_store_dedup.save()
     play_store_dedup.save()
     
-    # ----------------------------------------------------
-    # RUN 1: 5 Apps 第一轮完整采集
-    # ----------------------------------------------------
     print("\n>>> [RUN 1] 正在执行 5 款 App 的第一轮数据采集...")
     run1_app_reviews = []
     run1_play_reviews = []
@@ -527,9 +470,6 @@ def run_validation_pipeline():
     print(f"  -> Run 1 App Store  : 抓取 {stats_run1_app['records_fetched']} 条, 新插入 {stats_run1_app['new_inserted']} 条")
     print(f"  -> Run 1 Google Play: 抓取 {stats_run1_play['records_fetched']} 条, 新插入 {stats_run1_play['new_inserted']} 条")
     
-    # ----------------------------------------------------
-    # RUN 2: 5 Apps 第二轮完全采集 (评估幂等性与去重)
-    # ----------------------------------------------------
     print("\n>>> [RUN 2] 正在执行 5 款 App 的第二轮数据采集 (测试去重幂等性)...")
     time.sleep(1)
     run2_app_reviews = []
@@ -550,9 +490,6 @@ def run_validation_pipeline():
     print(f"  -> Run 2 App Store  : 抓取 {stats_run2_app['records_fetched']} 条, 重复跳过 {stats_run2_app['duplicates_skipped']} 条, 新增 {stats_run2_app['new_inserted']} 条")
     print(f"  -> Run 2 Google Play: 抓取 {stats_run2_play['records_fetched']} 条, 重复跳过 {stats_run2_play['duplicates_skipped']} 条, 新增 {stats_run2_play['new_inserted']} 条")
     
-    # ----------------------------------------------------
-    # 保存 100% 真实获取的数据集与日志 (在 JSON 开头带 metadata)
-    # ----------------------------------------------------
     app_store_path = os.path.join(OUTPUT_DIR, "validation_app_store.json")
     play_store_path = os.path.join(OUTPUT_DIR, "validation_play_store.json")
     
@@ -564,9 +501,6 @@ def run_validation_pipeline():
     print(f"    - Google Play Store Dataset: {play_store_path} ({len(run1_play_reviews)} 条)")
     print(f"    - Ingestion Run Error Audit Logs: {run_tracker.filepath} (共 {len(run_tracker.logs)} 条日志)")
     
-    # ----------------------------------------------------
-    # 计算按 App 维度及按平台维度的细化指标
-    # ----------------------------------------------------
     per_app_metrics = []
     for app in TARGET_APPS:
         name = app["name"]

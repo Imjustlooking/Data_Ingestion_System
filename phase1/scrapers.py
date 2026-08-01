@@ -191,7 +191,6 @@ def scrape_play_store(config: dict, count: int = 100) -> list[dict]:
             count=count
         )
         reviews = []
-        # 记录 Pipeline 采集执行时间 (Record pipeline execution timestamp)
         retrieved_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         for item in result:
             review_id = item.get("reviewId")
@@ -319,17 +318,8 @@ def scrape_wordpress(config: dict) -> list[dict]:
 # ====================================================
 
 def check_app_store_feasibility(app_id: str = "618783545") -> dict:
-    """
-    诊断 Apple App Store RSS JSON 的技术可达性。
-    Diagnose the technical connectivity of the Apple App Store RSS JSON feed.
-
-    :param app_id: App Store 应用标识 / App Store ID
-    :return: 包含诊断指标和详情描述的字典 / Dictionary containing diagnostic metrics and details
-    """
     url = f"https://itunes.apple.com/us/rss/customerreviews/limit=10/id={app_id}/json"
     try:
-        # 显式设置 10 秒超时
-        # Explicitly set 10-second timeout
         response = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=10)
         if response.status_code == 200:
             data = response.json()
@@ -363,15 +353,7 @@ def check_app_store_feasibility(app_id: str = "618783545") -> dict:
             "details": f"网络请求或解析异常: {str(e)}"
         }
 
-
 def check_play_store_feasibility(app_id: str = "com.Slack") -> dict:
-    """
-    诊断 Google Play Store 的技术可达性。
-    Diagnose the technical connectivity of the Google Play Store.
-
-    :param app_id: Google Play 唯一包名 / Google Play unique package ID
-    :return: 包含诊断指标和详情描述的字典 / Dictionary containing diagnostic metrics and details
-    """
     try:
         result, _ = play_store_reviews(app_id, lang='en', country='us', sort=Sort.NEWEST, count=10)
         if result:
@@ -398,15 +380,7 @@ def check_play_store_feasibility(app_id: str = "com.Slack") -> dict:
             "details": f"抓取库运行抛出异常: {str(e)}"
         }
 
-
 def check_steam_feasibility(app_id: str = "292030") -> dict:
-    """
-    诊断 Steam Game Reviews API 的技术可达性。
-    Diagnose the technical connectivity of the Steam Game Reviews public API.
-
-    :param app_id: Steam 游戏标识 ID / Steam game application ID
-    :return: 包含诊断指标和详情描述的字典 / Dictionary containing diagnostic metrics and details
-    """
     url = f"https://store.steampowered.com/appreviews/{app_id}?json=1&num_per_page=10"
     try:
         response = requests.get(url, headers=HEADERS, timeout=10)
@@ -442,15 +416,7 @@ def check_steam_feasibility(app_id: str = "292030") -> dict:
             "details": f"网络异常或解析失败: {str(e)}"
         }
 
-
 def check_wordpress_feasibility(plugin_name: str = "akismet") -> dict:
-    """
-    诊断 WordPress 插件市场评论 RSS feed 的技术可达性。
-    Diagnose the technical connectivity of the WordPress Plugin review RSS feed.
-
-    :param plugin_name: 插件简称名称 / Plugin slug name
-    :return: 包含诊断指标和详情描述的字典 / Dictionary containing diagnostic metrics and details
-    """
     url = f"https://wordpress.org/support/plugin/{plugin_name}/reviews/feed/"
     try:
         response = requests.get(url, headers=HEADERS, timeout=10)
@@ -487,14 +453,7 @@ def check_wordpress_feasibility(plugin_name: str = "akismet") -> dict:
             "details": f"网络请求异常: {str(e)}"
         }
 
-
 def check_reddit_feasibility() -> dict:
-    """
-    诊断 Reddit comments 接口的在线拦截率与技术可行性。
-    Diagnose the block rate and technical feasibility of the Reddit comments API.
-
-    :return: 包含诊断指标和详情描述的字典 / Dictionary containing diagnostic metrics and details
-    """
     url = "https://www.reddit.com/r/technology/comments.json?limit=5"
     try:
         response = requests.get(url, headers=HEADERS, timeout=10)
@@ -519,14 +478,7 @@ def check_reddit_feasibility() -> dict:
             "details": f"请求发生异常: {str(e)}"
         }
 
-
 def check_amazon_feasibility() -> dict:
-    """
-    诊断 Amazon 商品评论页面的在线拦截率与反爬网关阻断情况。
-    Diagnose the block rate and bot detection gateway status of the Amazon product reviews page.
-
-    :return: 包含诊断指标和详情描述的字典 / Dictionary containing diagnostic metrics and details
-    """
     url = "https://www.amazon.com/product-reviews/B08N5LNQCX"
     try:
         response = requests.get(url, headers=HEADERS, timeout=10)
@@ -558,14 +510,7 @@ def check_amazon_feasibility() -> dict:
             "details": f"请求发生异常: {str(e)}"
         }
 
-
 def check_bestbuy_feasibility() -> dict:
-    """
-    诊断 Best Buy 评论页面的在线拦截率与 Akamai 防火墙防护情况。
-    Diagnose the block rate and Akamai firewall block status of the Best Buy reviews page.
-
-    :return: 包含诊断指标和详情描述的字典 / Dictionary containing diagnostic metrics and details
-    """
     url = "https://www.bestbuy.com/site/reviews/5721600"
     try:
         response = requests.get(url, headers=HEADERS, timeout=10)
@@ -590,14 +535,7 @@ def check_bestbuy_feasibility() -> dict:
             "details": f"请求连接发生超时或重连失败: {str(e)}"
         }
 
-
 def check_trustpilot_feasibility() -> dict:
-    """
-    诊断 Trustpilot 评论页面的在线拦截率与 Cloudflare 质询防护情况。
-    Diagnose the block rate and Cloudflare challenge shield status of the Trustpilot reviews page.
-
-    :return: 包含诊断指标和详情描述的字典 / Dictionary containing diagnostic metrics and details
-    """
     url = "https://www.trustpilot.com/review/www.slack.com"
     try:
         response = requests.get(url, headers=HEADERS, timeout=10)
@@ -628,4 +566,3 @@ def check_trustpilot_feasibility() -> dict:
             "feasibility": "Low",
             "details": f"请求发生异常: {str(e)}"
         }
-
