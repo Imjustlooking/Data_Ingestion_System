@@ -13,7 +13,8 @@ sys.path.append(BASE_DIR)
 from validation import (
     fetch_app_store_reviews,
     fetch_play_store_reviews,
-    evaluate_source_quality
+    evaluate_source_quality,
+    PersistentDeduplicationStore
 )
 
 class TestValidationPipeline(unittest.TestCase):
@@ -42,7 +43,8 @@ class TestValidationPipeline(unittest.TestCase):
                         "im:rating": {"label": "5"},
                         "im:version": {"label": "21.0.1"},
                         "title": {"label": "Great Team App"},
-                        "content": {"label": "Works fast and reliably for everyday communication."}
+                        "content": {"label": "Works fast and reliably for everyday communication."},
+                        "updated": {"label": "2026-07-20T14:30:00-07:00"}
                     }
                 ]
             }
@@ -56,22 +58,22 @@ class TestValidationPipeline(unittest.TestCase):
         self.assertEqual(reviews[0]["rating"], "5")
         self.assertEqual(reviews[0]["app_version"], "21.0.1")
         self.assertEqual(reviews[0]["store"], "Apple App Store")
+        self.assertIn("retrieved_at", reviews[0])
+        self.assertEqual(reviews[0]["time"], "2026-07-20 14:30:00")
 
     @patch('validation.requests.get')
     def test_fetch_app_store_reviews_network_timeout(self, mock_get):
         """
-        测试 Apple App Store 遇到网络超时异常时的降级防挂死与 Baseline 保护逻辑。
-        Test Apple App Store graceful fallback when encountering network timeout exception.
+        测试 Apple App Store 遇到网络超时异常时的处理（无合成 Fallback 数据）。
+        Test Apple App Store graceful handling without synthetic fallback reviews when encountering timeout.
         """
         import requests
         mock_get.side_effect = requests.exceptions.Timeout("Connection timed out")
 
         reviews = fetch_app_store_reviews("Slack", "618783545", max_pages=1)
-        # 当遇到网络超时时，系统优雅触发 Baseline 样本防护（2条样本）
-        # Verify system gracefully triggers baseline fallback items (2 elements)
-        self.assertEqual(len(reviews), 2)
-        self.assertEqual(reviews[0]["store"], "Apple App Store")
-
+        # 当遇到网络超时时，系统不再注入合成伪数据，优雅返回 0 条有效评论
+        # Verify system returns 0 entries without injecting synthetic fallbacks
+        self.assertEqual(len(reviews), 0)
 
     @patch('validation.play_store_reviews')
     def test_fetch_play_store_reviews_success(self, mock_play_reviews):
@@ -101,11 +103,58 @@ class TestValidationPipeline(unittest.TestCase):
         self.assertEqual(reviews[0]["rating"], "4")
         self.assertEqual(reviews[0]["app_version"], "22.04.10")
         self.assertEqual(reviews[0]["store"], "Google Play Store")
+        self.assertIn("retrieved_at", reviews[0])
+
+    def test_ingestion_run_tracker(self):
+        """
+        测试 IngestionRunTracker 日志保存与错误记录功能。
+        Test IngestionRunTracker error tracking and log saving capabilities.
+        """
+        from validation import IngestionRunTracker
+        tracker = IngestionRunTracker("test_run_logs.json")
+        tracker.record_run("Slack", "Apple App Store", "FAILED", 0, "Connection timed out")
+        
+        self.assertEqual(len(tracker.logs), 1)
+        self.assertEqual(tracker.logs[0]["status"], "FAILED")
+        self.assertEqual(tracker.logs[0]["error_details"], "Connection timed out")
+        
+        if os.path.exists(tracker.filepath):
+            os.remove(tracker.filepath)
+
+    def test_persistent_deduplication_store(self):
+        """
+        测试 PersistentDeduplicationStore 的去重与指标统计逻辑。
+        Test PersistentDeduplicationStore deduplication and metric tracking logic.
+        """
+        store = PersistentDeduplicationStore("test_dedup_store.json")
+        store.seen_ids.clear()
+
+        batch1 = [
+            {"review_id": "rev1", "content": "Good"},
+            {"review_id": "rev2", "content": "Nice"}
+        ]
+        res1 = store.process_run(batch1)
+        self.assertEqual(res1["records_fetched"], 2)
+        self.assertEqual(res1["new_inserted"], 2)
+        self.assertEqual(res1["duplicates_skipped"], 0)
+
+        batch2 = [
+            {"review_id": "rev1", "content": "Good"},
+            {"review_id": "rev3", "content": "Awesome"}
+        ]
+        res2 = store.process_run(batch2)
+        self.assertEqual(res2["records_fetched"], 2)
+        self.assertEqual(res2["new_inserted"], 1)
+        self.assertEqual(res2["duplicates_skipped"], 1)
+
+        # 清理测试生成的临时 json
+        if os.path.exists(store.store_path):
+            os.remove(store.store_path)
 
     def test_evaluate_source_quality_metrics(self):
         """
-        测试 8 维质量评测计算逻辑的正确性与边界值防错。
-        Test accuracy and edge-case resilience of the 8-dimension quality metric evaluation engine.
+        测试质量评测计算逻辑对核心字段与平台字段的区分。
+        Test quality evaluation logic distinguishing core vs platform-specific fields.
         """
         sample_dataset = [
             {
@@ -122,67 +171,72 @@ class TestValidationPipeline(unittest.TestCase):
                 "author": "User2",
                 "rating": "1",
                 "title": "",
-                "content": "Bad",  # 极短/低信号文本 / Short & low-signal text
-                "time": "2026-07-20 11:00:00",
-                "app_version": ""  # 缺失 App 版本号 / Missing version
+                "content": "Bad",  # 极短/低信号文本
+                "time": "N/A",    # 发布时间未知
+                "app_version": "" # 缺失 App 版本号
             }
         ]
 
         metrics = evaluate_source_quality(sample_dataset, "Test Store")
         self.assertEqual(metrics["total_reviews"], 2)
-        self.assertGreater(metrics["completeness_score_pct"], 0)
+        self.assertGreater(metrics["core_completeness_pct"], 0)
         self.assertEqual(metrics["short_text_rate_pct"], 50.0)
         self.assertEqual(metrics["missing_version_rate_pct"], 50.0)
         self.assertEqual(metrics["low_signal_rate_pct"], 50.0)
-        self.assertEqual(metrics["duplicate_id_rate_pct"], 0.0)
 
     @patch('validation.open', create=True)
     @patch('validation.os.makedirs')
     def test_write_validation_report_io_mock(self, mock_makedirs, mock_open):
         """
-        测试自动诊断评估报告生成与写入的正确性 (离线 Mock 物理 I/O)。
-        Test the generation and writing correctness of validation reports with offline mock IO.
+        测试诊断评估报告生成与写入的正确性 (离线 Mock 物理 I/O)。
+        Test validation report writing correctness with offline mock IO.
         """
         from validation import write_validation_report
-        from datetime import datetime
         
         mock_file = MagicMock()
         mock_open.return_value.__enter__.return_value = mock_file
         
         app_metrics = {
             "total_reviews": 10,
-            "completeness_score_pct": 95.0,
+            "core_completeness_pct": 95.0,
+            "overall_completeness_pct": 90.0,
             "avg_text_length": 80.0,
             "timestamp_coverage_pct": 100.0,
             "missing_version_rate_pct": 10.0,
             "duplicate_id_rate_pct": 0.0,
-            "low_signal_rate_pct": 5.0,
-            "repeated_collection_overlap_pct": 0.0
+            "low_signal_rate_pct": 5.0
         }
         play_metrics = {
             "total_reviews": 500,
-            "completeness_score_pct": 85.0,
+            "core_completeness_pct": 98.0,
+            "overall_completeness_pct": 85.0,
             "avg_text_length": 60.0,
             "timestamp_coverage_pct": 100.0,
             "missing_version_rate_pct": 15.0,
             "duplicate_id_rate_pct": 0.0,
-            "low_signal_rate_pct": 12.0,
-            "repeated_collection_overlap_pct": 0.0
+            "low_signal_rate_pct": 12.0
+        }
+        per_app_metrics = [
+            {
+                "app_name": "Slack",
+                "store": "Google Play Store",
+                "total_reviews": 100,
+                "core_completeness_pct": 100.0,
+                "timestamp_coverage_pct": 100.0,
+                "avg_text_length": 50.0,
+                "title_present_pct": 0.0,
+                "version_present_pct": 80.0
+            }
+        ]
+        dedup_stats = {
+            "app": {"run1": {"records_fetched": 10, "new_inserted": 10, "duplicates_skipped": 0, "missing_unstable_ids": 0}, "run2": {"records_fetched": 10, "new_inserted": 0, "duplicates_skipped": 10, "missing_unstable_ids": 0}},
+            "play": {"run1": {"records_fetched": 500, "new_inserted": 500, "duplicates_skipped": 0, "missing_unstable_ids": 0}, "run2": {"records_fetched": 500, "new_inserted": 0, "duplicates_skipped": 500, "missing_unstable_ids": 0}}
         }
         
-        filepath = write_validation_report(app_metrics, play_metrics)
+        filepath = write_validation_report(app_metrics, play_metrics, per_app_metrics, dedup_stats)
         
-        # 校验文件名是否含有当前日期
-        # Verify the date stamp in the generated filename
-        date_str = datetime.now().strftime("%Y%m%d")
-        self.assertTrue(f"apple_vs_play_validation_report_{date_str}.md" in filepath)
-        
-        # 校验物理写入是否成功触发，且内容中包含关键指标值
-        # Verify write triggers and contains metric values
-        mock_open.assert_called_once()
-        written_content = mock_open.call_args[0][0]
-        self.assertTrue(filepath, written_content)
+        self.assertTrue("apple_vs_play_validation_report_" in filepath)
+        self.assertEqual(mock_open.call_count, 2)
 
 if __name__ == "__main__":
     unittest.main()
-

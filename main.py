@@ -10,6 +10,7 @@ from scrapers import (
     scrape_play_store,
     scrape_steam,
     scrape_wordpress,
+    save_dataset_with_metadata,
     check_app_store_feasibility,
     check_play_store_feasibility,
     check_steam_feasibility,
@@ -41,29 +42,25 @@ def run_ingestion():
     # 1. 抓取 Apple App Store
     app_store_reviews = scrape_app_store(CANDIDATES["app_store"])
     path_app = os.path.join(OUTPUT_DIR, CANDIDATES["app_store"]["file"])
-    with open(path_app, "w", encoding="utf-8") as f:
-        json.dump(app_store_reviews, f, indent=4, ensure_ascii=False)
+    save_dataset_with_metadata(path_app, app_store_reviews)
     print(f"-> App Store 抓取完毕，共 {len(app_store_reviews)} 条，保存至: {path_app}")
     
     # 2. 抓取 Google Play Store
     play_store_reviews_list = scrape_play_store(CANDIDATES["play_store"], count=100)
     path_play = os.path.join(OUTPUT_DIR, CANDIDATES["play_store"]["file"])
-    with open(path_play, "w", encoding="utf-8") as f:
-        json.dump(play_store_reviews_list, f, indent=4, ensure_ascii=False)
+    save_dataset_with_metadata(path_play, play_store_reviews_list)
     print(f"-> Google Play 抓取完毕，共 {len(play_store_reviews_list)} 条，保存至: {path_play}")
     
     # 3. 抓取 Steam Game Reviews
     steam_reviews = scrape_steam(CANDIDATES["steam"])
     path_steam = os.path.join(OUTPUT_DIR, CANDIDATES["steam"]["file"])
-    with open(path_steam, "w", encoding="utf-8") as f:
-        json.dump(steam_reviews, f, indent=4, ensure_ascii=False)
+    save_dataset_with_metadata(path_steam, steam_reviews)
     print(f"-> Steam 抓取完毕，共 {len(steam_reviews)} 条，保存至: {path_steam}")
     
     # 4. 抓取 WordPress Plugin Reviews
     wp_reviews = scrape_wordpress(CANDIDATES["wordpress"])
     path_wp = os.path.join(OUTPUT_DIR, CANDIDATES["wordpress"]["file"])
-    with open(path_wp, "w", encoding="utf-8") as f:
-        json.dump(wp_reviews, f, indent=4, ensure_ascii=False)
+    save_dataset_with_metadata(path_wp, wp_reviews)
     print(f"-> WordPress 抓取完毕，共 {len(wp_reviews)} 条，保存至: {path_wp}")
     
     print("\n[SUCCESS] 4 核心评论数据源采集生成成功！存放在 /datasets/")

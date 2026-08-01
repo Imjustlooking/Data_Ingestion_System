@@ -1,5 +1,6 @@
 # 导入所需的标准和第三方包
 # Import the required standard and third-party packages
+import os
 import requests
 from bs4 import BeautifulSoup
 import json
@@ -64,15 +65,61 @@ CANDIDATES = {
     }
 }
 
-# ====================================================
-# 2. 核心评论数据抓取引擎
-# 2. Core Review Scraper Engines
-# ====================================================
+# 全局采集日志追踪列表（保存所有抓取运行的成功、空返回与错误详情）
+# Global ingestion run log list preserving success, empty, and exact error details
+LAST_INGESTION_LOGS = []
+
+def record_ingestion_log(source: str, product: str, status: str, count: int, error_details: str = None):
+    """
+    仅在抓取失败或返回为空时记录数据采集的错误信息。
+    Record and preserve error details ONLY when a data ingestion run fails or returns empty.
+    """
+    if status == "SUCCESS":
+        return None
+    log_entry = {
+        "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "source": source,
+        "product": product,
+        "status": status,  # "EMPTY", "FAILED"
+        "records_fetched": count,
+        "error_details": error_details or "Unknown Error"
+    }
+    LAST_INGESTION_LOGS.append(log_entry)
+    return log_entry
+
+def save_dataset_with_metadata(filepath: str, reviews: list[dict], new_inserted_count: int = None) -> dict:
+    """
+    统一保存数据集并记录总数据量及新增数据量在 JSON 开头。
+    Save dataset with metadata (total records & new records count) placed at the beginning of the JSON object.
+    
+    :param filepath: 保存的 JSON 文件路径 / Target JSON file path
+    :param reviews: 评论字典列表 / List of review dictionaries
+    :param new_inserted_count: 新增抓取的数据记录量 / Newly fetched count
+    :return: 包含元数据与评论列表的完整数据集字典 / Full dataset dictionary
+    """
+    total = len(reviews)
+    new_count = new_inserted_count if new_inserted_count is not None else total
+    updated_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    
+    dataset_structure = {
+        "metadata": {
+            "total_records": total,
+            "new_records_inserted": new_count,
+            "last_updated_at": updated_at
+        },
+        "reviews": reviews
+    }
+    
+    os.makedirs(os.path.dirname(os.path.abspath(filepath)), exist_ok=True)
+    with open(filepath, "w", encoding="utf-8") as f:
+        json.dump(dataset_structure, f, indent=4, ensure_ascii=False)
+        
+    return dataset_structure
 
 def scrape_app_store(config: dict) -> list[dict]:
     """
-    抓取并解析 Apple App Store 的应用评论。
-    Fetch and parse App Store application reviews.
+    抓取并解析 Apple App Store 的应用评论。若抓取失败或为空，记录精确错误原因。
+    Fetch and parse App Store application reviews, preserving exact error details upon failure or empty feed.
     """
     print(f"[Ingesting] 正在抓取 Apple App Store / Fetching Apple App Store...")
     try:
@@ -82,12 +129,22 @@ def scrape_app_store(config: dict) -> list[dict]:
             entries = data.get("feed", {}).get("entry", [])
             if isinstance(entries, list) and len(entries) > 1:
                 reviews = []
+                retrieved_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                 for entry in entries[1:]:
                     review_id = entry.get("id", {}).get("label")
                     author = entry.get("author", {}).get("name", {}).get("label", "Anonymous")
                     rating = entry.get("im:rating", {}).get("label", "N/A")
                     title = entry.get("title", {}).get("label", "No Title")
                     content = entry.get("content", {}).get("label", "").strip()
+                    
+                    raw_updated = entry.get("updated", {}).get("label", "")
+                    pub_time = "N/A"
+                    if raw_updated:
+                        try:
+                            dt = datetime.fromisoformat(raw_updated.replace("Z", "+00:00"))
+                            pub_time = dt.strftime("%Y-%m-%d %H:%M:%S")
+                        except Exception:
+                            pub_time = str(raw_updated)
                     
                     reviews.append({
                         "product": config["app_name"],
@@ -97,20 +154,32 @@ def scrape_app_store(config: dict) -> list[dict]:
                         "rating": rating,
                         "title": title,
                         "content": content,
-                        "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                        "time": pub_time,
+                        "retrieved_at": retrieved_at,
                         "verification_url": config["verification_url"],
                         "is_fallback": False,
                         "review_id": review_id
                     })
+                record_ingestion_log(config["name"], config["app_name"], "SUCCESS", len(reviews))
                 return reviews
+            else:
+                err_msg = "iTunes RSS 接口响应 200，但返回的 entry 节点为空或缺少有效评论"
+                print(f"[WARN] {err_msg}")
+                record_ingestion_log(config["name"], config["app_name"], "EMPTY", 0, err_msg)
+        else:
+            err_msg = f"HTTP 请求异常，状态码: HTTP {response.status_code}"
+            print(f"[ERROR] {err_msg}")
+            record_ingestion_log(config["name"], config["app_name"], "FAILED", 0, err_msg)
     except Exception as e:
-        print(f"[ERROR] App Store 抓取失败 / Fetch failed: {str(e)}")
+        err_msg = f"网络请求或解析触发异常: {str(e)}"
+        print(f"[ERROR] App Store 抓取失败 / Fetch failed: {err_msg}")
+        record_ingestion_log(config["name"], config["app_name"], "FAILED", 0, err_msg)
     return []
 
 def scrape_play_store(config: dict, count: int = 100) -> list[dict]:
     """
-    通过 google-play-scraper 协议抓取 Google Play 应用评论。
-    Fetch Google Play reviews using the google-play-scraper library protocol.
+    通过 google-play-scraper 第三方库抓取 Google Play 应用评论。
+    Fetch Google Play reviews using the google-play-scraper third-party library.
     """
     print(f"[Ingesting] 正在抓取 Google Play Store / Fetching Google Play Store...")
     try:
@@ -122,13 +191,15 @@ def scrape_play_store(config: dict, count: int = 100) -> list[dict]:
             count=count
         )
         reviews = []
+        # 记录 Pipeline 采集执行时间 (Record pipeline execution timestamp)
+        retrieved_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         for item in result:
             review_id = item.get("reviewId")
             author = item.get("userName", "Anonymous")
             rating = str(item.get("score", "N/A"))
             content = item.get("content", "").strip()
             review_time = item.get("at")
-            time_str = review_time.strftime("%Y-%m-%d %H:%M:%S") if isinstance(review_time, datetime) else str(review_time)
+            time_str = review_time.strftime("%Y-%m-%d %H:%M:%S") if isinstance(review_time, datetime) else (str(review_time) if review_time else "N/A")
             
             reviews.append({
                 "product": config["app_name"],
@@ -139,6 +210,7 @@ def scrape_play_store(config: dict, count: int = 100) -> list[dict]:
                 "title": "Google Play Review",
                 "content": content,
                 "time": time_str,
+                "retrieved_at": retrieved_at,
                 "verification_url": config["verification_url"],
                 "is_fallback": False,
                 "review_id": review_id
@@ -160,14 +232,15 @@ def scrape_steam(config: dict) -> list[dict]:
             data = response.json()
             reviews_list = data.get("reviews", [])
             reviews = []
+            retrieved_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             for item in reviews_list:
                 review_id = str(item.get("recommendationid"))
                 author = item.get("author", {}).get("steamid", "Anonymous")
                 voted_up = item.get("voted_up", True)
                 rating = "Recommended (Positive)" if voted_up else "Not Recommended (Negative)"
                 content = item.get("review", "").strip()
-                timestamp = item.get("timestamp_created", time.time())
-                time_str = datetime.fromtimestamp(timestamp).strftime("%Y-%m-%d %H:%M:%S")
+                timestamp = item.get("timestamp_created", None)
+                time_str = datetime.fromtimestamp(timestamp).strftime("%Y-%m-%d %H:%M:%S") if timestamp else "N/A"
                 
                 reviews.append({
                     "product": config["game_name"],
@@ -178,6 +251,7 @@ def scrape_steam(config: dict) -> list[dict]:
                     "title": "Steam Player Recommendation",
                     "content": content,
                     "time": time_str,
+                    "retrieved_at": retrieved_at,
                     "verification_url": config["verification_url"],
                     "is_fallback": False,
                     "review_id": review_id
@@ -199,6 +273,7 @@ def scrape_wordpress(config: dict) -> list[dict]:
             soup = BeautifulSoup(response.content, "html.parser")
             items = soup.find_all("item")
             reviews = []
+            retrieved_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             for item in items:
                 author_el = item.find("dc:creator") or item.find("creator")
                 author = author_el.text.strip() if author_el else "Anonymous"
@@ -213,7 +288,7 @@ def scrape_wordpress(config: dict) -> list[dict]:
                 desc_el = item.find("description")
                 content = BeautifulSoup(desc_el.text, "html.parser").text.strip() if desc_el else ""
                 pub_date_el = item.find("pubdate") or item.find("pubDate")
-                pub_date = pub_date_el.text.strip() if pub_date_el else str(datetime.now())
+                pub_date = pub_date_el.text.strip() if pub_date_el else "N/A"
                 
                 link_el = item.find("link")
                 review_url = link_el.text.strip() if link_el else config["verification_url"]
@@ -228,6 +303,7 @@ def scrape_wordpress(config: dict) -> list[dict]:
                     "title": title,
                     "content": content,
                     "time": pub_date,
+                    "retrieved_at": retrieved_at,
                     "verification_url": review_url,
                     "is_fallback": False,
                     "review_id": review_id

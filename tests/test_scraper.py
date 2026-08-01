@@ -58,7 +58,8 @@ class TestScraperAndFeasibility(unittest.TestCase):
                         "author": {"name": {"label": "Test User A"}},
                         "im:rating": {"label": "5"},
                         "title": {"label": "Excellent app"},
-                        "content": {"label": "Highly useful tool."}
+                        "content": {"label": "Highly useful tool."},
+                        "updated": {"label": "2026-07-17T12:00:00-07:00"}
                      }
                 ]
             }
@@ -72,6 +73,8 @@ class TestScraperAndFeasibility(unittest.TestCase):
         self.assertEqual(result[0]["author"], "Test User A")
         self.assertEqual(result[0]["rating"], "5")
         self.assertEqual(result[0]["review_id"], "app_store_rev_001")
+        self.assertEqual(result[0]["time"], "2026-07-17 12:00:00")
+        self.assertIn("retrieved_at", result[0])
 
     @patch("scrapers.play_store_reviews")
     def test_scrape_play_store_success(self, mock_play_reviews):
@@ -96,6 +99,7 @@ class TestScraperAndFeasibility(unittest.TestCase):
         self.assertEqual(result[0]["author"], "AndroidUser")
         self.assertEqual(result[0]["rating"], "4")
         self.assertEqual(result[0]["time"], "2026-07-17 12:00:00")
+        self.assertIn("retrieved_at", result[0])
 
     @patch("requests.get")
     def test_scrape_steam_success(self, mock_get):
