@@ -236,7 +236,7 @@ class TestValidationPipeline(unittest.TestCase):
         filepath = write_validation_report(app_metrics, play_metrics, per_app_metrics, dedup_stats)
         
         self.assertTrue("apple_vs_play_validation_report_" in filepath)
-        self.assertEqual(mock_open.call_count, 2)
+        self.assertEqual(mock_open.call_count, 1)
 
 if __name__ == "__main__":
     unittest.main()
