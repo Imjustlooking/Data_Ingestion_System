@@ -32,7 +32,7 @@ erDiagram
 
     APPS {
         int app_id PK
-        string app_name UNIQUE
+        string app_name UK
         string category
         string play_package_id
         string apple_app_id
@@ -41,7 +41,7 @@ erDiagram
 
     INGESTION_RUNS {
         int run_id PK
-        string status "SUCCESS | EMPTY | PARTIAL | FAILED"
+        string status "Status enum"
         int total_fetched
         int total_inserted
         int total_skipped
@@ -55,8 +55,8 @@ erDiagram
         int target_id PK
         int run_id FK
         int app_id FK
-        string source "Google Play Store | Apple App Store"
-        string status "SUCCESS | EMPTY | FAILED"
+        string source "Platform name"
+        string status "Execution status"
         int fetched_count
         int inserted_count
         int skipped_count
@@ -67,14 +67,14 @@ erDiagram
     RAW_REVIEWS {
         int raw_id PK
         int target_id FK
-        string review_id UNIQUE
+        string review_id UK
         text raw_json
         datetime retrieved_at
     }
 
     NORMALIZED_REVIEWS {
         int review_id_pk PK
-        string review_id UNIQUE
+        string review_id UK
         int raw_id FK
         int app_id FK
         string author
@@ -93,7 +93,7 @@ erDiagram
         int target_id FK
         string source
         string app_name
-        string status "EMPTY | FAILED"
+        string status "Error status"
         text error_details
         datetime logged_at
     }
