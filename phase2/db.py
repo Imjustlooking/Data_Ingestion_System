@@ -5,13 +5,16 @@ import json
 import sqlite3
 from datetime import datetime
 from typing import Dict, Any, List, Tuple, Optional
-from phase2.models import IngestionRunLog, ProductRecord, ReviewRecord
+from phase2.models import (
+    IngestionRunLog, RunTargetLog, AppRecord, RawReviewRecord,
+    ReviewRecord, CollectionErrorLog
+)
 
 
 class DatabaseManager:
     """
-    第二阶段关系型数据库管理类 (Phase 2 Relational Database Manager)
-    负责 Schema 建表、产品维度管理、管道运行追踪、评论数据事务写入、数据库级去重与健康度 SQL 诊断。
+    第二阶段 6 表正规化关系型数据库管理类 (Phase 2 6-Table Relational Database Manager)
+    负责 Schema 建表、应用维度注册、全局与目标粒度运行追踪、原始与清洗数据事务写入及健康诊断。
     """
 
     def __init__(self, db_path: str = "datasets/data_ingestion.db"):
@@ -27,130 +30,294 @@ class DatabaseManager:
 
     def init_db(self) -> None:
         """
-        初始化关系型数据库 Schema (创建 products, ingestion_runs, reviews 表及 review_id 唯一索引)。
-        Initialize relational DB Schema creating products, ingestion_runs, reviews tables and unique indexes.
+        初始化 6 表正规化关系型 Schema 及索引。
+        Initialize 6-table relational schema with indexes & audit logs.
         """
         with self.get_connection() as conn:
             cursor = conn.cursor()
 
-            # 1. 产品维度表 (products)
+            # 1. 应用维度注册表 (apps)
             cursor.execute("""
-                CREATE TABLE IF NOT EXISTS products (
-                    product_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    product_name VARCHAR(100) UNIQUE NOT NULL,
+                CREATE TABLE IF NOT EXISTS apps (
+                    app_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    app_name VARCHAR(100) UNIQUE NOT NULL,
                     category VARCHAR(100) NOT NULL,
-                    website_url TEXT,
+                    play_package_id VARCHAR(255),
+                    apple_app_id VARCHAR(100),
                     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
                 );
             """)
 
-            # 2. 管道调度运行追踪表 (ingestion_runs)
+            # 2. 管道全局调度运行历史表 (ingestion_runs)
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS ingestion_runs (
                     run_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    source VARCHAR(100) NOT NULL,
-                    product_name VARCHAR(100) NOT NULL,
                     status VARCHAR(50) NOT NULL,
+                    total_fetched INTEGER DEFAULT 0,
+                    total_inserted INTEGER DEFAULT 0,
+                    total_skipped INTEGER DEFAULT 0,
+                    total_failed INTEGER DEFAULT 0,
+                    started_at DATETIME NOT NULL,
+                    completed_at DATETIME,
+                    triggered_by VARCHAR(100) DEFAULT 'CLI',
+                    source VARCHAR(100) DEFAULT 'Multi-Source',
+                    product_name VARCHAR(100) DEFAULT 'All Apps',
                     records_fetched INTEGER DEFAULT 0,
                     records_inserted INTEGER DEFAULT 0,
                     records_skipped INTEGER DEFAULT 0,
-                    started_at DATETIME NOT NULL,
-                    completed_at DATETIME,
                     error_details TEXT
                 );
             """)
 
-            # 3. 评论数据持久化表 (reviews)，包含 raw_payload 原生列
+            # 3. 目标粒度调度执行表 (run_targets)
             cursor.execute("""
-                CREATE TABLE IF NOT EXISTS reviews (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    review_id VARCHAR(255) UNIQUE NOT NULL,
-                    product_id INTEGER NOT NULL,
-                    author VARCHAR(255),
-                    rating INTEGER NOT NULL,
-                    title VARCHAR(255),
-                    content TEXT NOT NULL,
-                    time DATETIME,
-                    retrieved_at DATETIME NOT NULL,
-                    app_version VARCHAR(100),
-                    verification_url TEXT,
-                    raw_payload TEXT NOT NULL,
-                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-                    FOREIGN KEY (product_id) REFERENCES products (product_id) ON DELETE CASCADE
+                CREATE TABLE IF NOT EXISTS run_targets (
+                    target_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    run_id INTEGER NOT NULL,
+                    app_id INTEGER NOT NULL,
+                    source VARCHAR(100) NOT NULL,
+                    status VARCHAR(50) NOT NULL,
+                    fetched_count INTEGER DEFAULT 0,
+                    inserted_count INTEGER DEFAULT 0,
+                    skipped_count INTEGER DEFAULT 0,
+                    started_at DATETIME NOT NULL,
+                    completed_at DATETIME,
+                    FOREIGN KEY (run_id) REFERENCES ingestion_runs (run_id) ON DELETE CASCADE,
+                    FOREIGN KEY (app_id) REFERENCES apps (app_id) ON DELETE CASCADE
                 );
             """)
 
-            # 创建 review_id 唯一索引以确保 100% 数据库级幂等去重
+            # 4. 原生 Payload 存储表 (raw_reviews)
             cursor.execute("""
-                CREATE UNIQUE INDEX IF NOT EXISTS idx_reviews_review_id ON reviews(review_id);
+                CREATE TABLE IF NOT EXISTS raw_reviews (
+                    raw_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    target_id INTEGER,
+                    review_id VARCHAR(255) UNIQUE NOT NULL,
+                    raw_json TEXT NOT NULL,
+                    retrieved_at DATETIME NOT NULL,
+                    FOREIGN KEY (target_id) REFERENCES run_targets (target_id) ON DELETE SET NULL
+                );
             """)
+
+            # 5. 标准化清洗评论数据表 (normalized_reviews)
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS normalized_reviews (
+                    review_id_pk INTEGER PRIMARY KEY AUTOINCREMENT,
+                    review_id VARCHAR(255) UNIQUE NOT NULL,
+                    raw_id INTEGER,
+                    app_id INTEGER NOT NULL,
+                    author VARCHAR(255),
+                    rating INTEGER NOT NULL,
+                    title VARCHAR(255) DEFAULT '',
+                    content TEXT NOT NULL,
+                    time DATETIME,
+                    retrieved_at DATETIME NOT NULL,
+                    app_version VARCHAR(100) DEFAULT '',
+                    verification_url TEXT DEFAULT '',
+                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (raw_id) REFERENCES raw_reviews (raw_id) ON DELETE SET NULL,
+                    FOREIGN KEY (app_id) REFERENCES apps (app_id) ON DELETE CASCADE
+                );
+            """)
+
+            # 6. 异常与错误审计日志表 (collection_errors)
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS collection_errors (
+                    error_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    run_id INTEGER NOT NULL,
+                    target_id INTEGER,
+                    source VARCHAR(100) NOT NULL,
+                    app_name VARCHAR(100) NOT NULL,
+                    status VARCHAR(50) NOT NULL,
+                    error_details TEXT NOT NULL,
+                    logged_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (run_id) REFERENCES ingestion_runs (run_id) ON DELETE CASCADE
+                );
+            """)
+
+            # 索引建立以保证高吞吐查询与持久化去重 (Indexes declaration)
+            cursor.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_raw_reviews_review_id ON raw_reviews(review_id);")
+            cursor.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_normalized_reviews_review_id ON normalized_reviews(review_id);")
+            cursor.execute("CREATE INDEX IF NOT EXISTS idx_normalized_reviews_app_id ON normalized_reviews(app_id);")
+            cursor.execute("CREATE INDEX IF NOT EXISTS idx_run_targets_run_id ON run_targets(run_id);")
+            cursor.execute("CREATE INDEX IF NOT EXISTS idx_collection_errors_run_id ON collection_errors(run_id);")
+
+            # 向后兼容视图构建 (Compatibility Views for legacy tests referencing products/reviews)
+            try:
+                cursor.execute("DROP VIEW IF EXISTS products;")
+                cursor.execute("DROP TABLE IF EXISTS products;")
+            except Exception:
+                pass
+
+            cursor.execute("""
+                CREATE VIEW IF NOT EXISTS products AS
+                SELECT app_id AS product_id, app_name AS product_name, category, '' AS website_url, created_at
+                FROM apps;
+            """)
+
+            try:
+                cursor.execute("DROP VIEW IF EXISTS reviews;")
+                cursor.execute("DROP TABLE IF EXISTS reviews;")
+            except Exception:
+                pass
+
+            cursor.execute("""
+                CREATE VIEW IF NOT EXISTS reviews AS
+                SELECT 
+                    n.review_id_pk AS id,
+                    n.review_id,
+                    n.app_id AS product_id,
+                    n.author,
+                    n.rating,
+                    n.title,
+                    n.content,
+                    n.time,
+                    n.retrieved_at,
+                    n.app_version,
+                    n.verification_url,
+                    COALESCE(r.raw_json, '{}') AS raw_payload,
+                    n.created_at
+                FROM normalized_reviews n
+                LEFT JOIN raw_reviews r ON n.raw_id = r.raw_id;
+            """)
+
             conn.commit()
 
-    def get_or_create_product(self, product_name: str, category: str, website_url: str = "") -> int:
+    def get_or_create_app(self, app_name: str, category: str, play_package_id: str = "", apple_app_id: str = "") -> int:
         """
-        检索或创建产品维度记录并返回 product_id。
-        Get existing product_id or insert new product into products table.
+        检索或注册应用维度记录并返回 app_id。
+        Retrieve or register application dimension record and return app_id.
         """
         with self.get_connection() as conn:
             cursor = conn.cursor()
-            cursor.execute("SELECT product_id FROM products WHERE product_name = ?", (product_name,))
+            cursor.execute("SELECT app_id FROM apps WHERE app_name = ?", (app_name,))
             row = cursor.fetchone()
             if row:
-                return row["product_id"]
+                # 更新包名信息 (Update package IDs if missing)
+                if play_package_id or apple_app_id:
+                    cursor.execute("""
+                        UPDATE apps
+                        SET play_package_id = COALESCE(NULLIF(?, ''), play_package_id),
+                            apple_app_id = COALESCE(NULLIF(?, ''), apple_app_id)
+                        WHERE app_id = ?
+                    """, (play_package_id, apple_app_id, row["app_id"]))
+                    conn.commit()
+                return row["app_id"]
 
             cursor.execute(
-                "INSERT INTO products (product_name, category, website_url) VALUES (?, ?, ?)",
-                (product_name, category, website_url)
+                "INSERT INTO apps (app_name, category, play_package_id, apple_app_id) VALUES (?, ?, ?, ?)",
+                (app_name, category, play_package_id, apple_app_id)
             )
             conn.commit()
             return cursor.lastrowid
 
-    def record_run(self, run_log: IngestionRunLog) -> int:
+    def get_or_create_product(self, product_name: str, category: str, website_url: str = "") -> int:
+        """向后兼容接口：检索或创建应用 (Backward compatibility alias)"""
+        return self.get_or_create_app(product_name, category)
+
+    def start_ingestion_run(self, triggered_by: str = "CLI") -> int:
         """
-        向 ingestion_runs 表插入或更新单次管道调度的元数据记录。
-        Insert or update ingestion_runs table with run execution log metadata.
+        创建新的管道调度运行记录，返回 run_id。
+        Start new pipeline execution run log and return run_id.
         """
+        started = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         with self.get_connection() as conn:
             cursor = conn.cursor()
-            if run_log.run_id:
-                cursor.execute("""
-                    UPDATE ingestion_runs
-                    SET status = ?, records_fetched = ?, records_inserted = ?, records_skipped = ?, completed_at = ?, error_details = ?
-                    WHERE run_id = ?
-                """, (
-                    run_log.status,
-                    run_log.records_fetched,
-                    run_log.records_inserted,
-                    run_log.records_skipped,
-                    run_log.completed_at or datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                    run_log.error_details,
-                    run_log.run_id
-                ))
-                conn.commit()
-                return run_log.run_id
-            else:
-                started = run_log.started_at or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-                cursor.execute("""
-                    INSERT INTO ingestion_runs (source, product_name, status, records_fetched, records_inserted, records_skipped, started_at, completed_at, error_details)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, (
-                    run_log.source,
-                    run_log.product_name,
-                    run_log.status,
-                    run_log.records_fetched,
-                    run_log.records_inserted,
-                    run_log.records_skipped,
-                    started,
-                    run_log.completed_at,
-                    run_log.error_details
-                ))
-                conn.commit()
-                return cursor.lastrowid
+            cursor.execute("""
+                INSERT INTO ingestion_runs (status, started_at, triggered_by)
+                VALUES ('RUNNING', ?, ?)
+            """, (started, triggered_by))
+            conn.commit()
+            return cursor.lastrowid
 
-    def insert_reviews_transaction(self, product_id: int, reviews: List[Dict[str, Any]]) -> Tuple[int, int]:
+    def complete_ingestion_run(self, run_id: int, status: str, fetched: int, inserted: int, skipped: int, failed: int = 0, error_details: str = None) -> None:
         """
-        使用数据库事务和 UNIQUE 唯一索引高效插入评论列表，返回 (新插入数, 重复跳过数)。
-        Insert reviews into reviews table using DB transaction & UNIQUE index, returning (inserted_count, skipped_count).
+        完成并更新管道调度运行历史记录。
+        Complete and update global ingestion run log statistics.
+        """
+        completed = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("""
+                UPDATE ingestion_runs
+                SET status = ?, total_fetched = ?, total_inserted = ?, total_skipped = ?, total_failed = ?,
+                    records_fetched = ?, records_inserted = ?, records_skipped = ?,
+                    completed_at = ?, error_details = ?
+                WHERE run_id = ?
+            """, (status, fetched, inserted, skipped, failed, fetched, inserted, skipped, completed, error_details, run_id))
+            conn.commit()
+
+    def record_run(self, run_log: IngestionRunLog) -> int:
+        """向后兼容接口：记录/更新运行历史 (Backward compatibility API)"""
+        if run_log.run_id:
+            self.complete_ingestion_run(
+                run_log.run_id, run_log.status,
+                run_log.records_fetched or run_log.total_fetched,
+                run_log.records_inserted or run_log.total_inserted,
+                run_log.records_skipped or run_log.total_skipped,
+                run_log.total_failed, run_log.error_details
+            )
+            return run_log.run_id
+        else:
+            rid = self.start_ingestion_run(run_log.triggered_by or "CLI")
+            self.complete_ingestion_run(
+                rid, run_log.status,
+                run_log.records_fetched or run_log.total_fetched,
+                run_log.records_inserted or run_log.total_inserted,
+                run_log.records_skipped or run_log.total_skipped,
+                run_log.total_failed, run_log.error_details
+            )
+            return rid
+
+    def start_run_target(self, run_id: int, app_id: int, source: str) -> int:
+        """
+        创建应用目标粒度的调度子项，返回 target_id。
+        Start run target entry for app-store pair and return target_id.
+        """
+        started = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("""
+                INSERT INTO run_targets (run_id, app_id, source, status, started_at)
+                VALUES (?, ?, ?, 'RUNNING', ?)
+            """, (run_id, app_id, source, started))
+            conn.commit()
+            return cursor.lastrowid
+
+    def complete_run_target(self, target_id: int, status: str, fetched: int, inserted: int, skipped: int) -> None:
+        """
+        更新完成目标粒度的调度执行结果。
+        Complete target execution status and statistics counts.
+        """
+        completed = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("""
+                UPDATE run_targets
+                SET status = ?, fetched_count = ?, inserted_count = ?, skipped_count = ?, completed_at = ?
+                WHERE target_id = ?
+            """, (status, fetched, inserted, skipped, completed, target_id))
+            conn.commit()
+
+    def log_collection_error(self, run_id: int, target_id: Optional[int], source: str, app_name: str, status: str, error_details: str) -> int:
+        """
+        向 collection_errors 表写入异常审计日志，保留诊断记录。
+        Insert collection error log audit entry for empty or failed runs.
+        """
+        logged_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("""
+                INSERT INTO collection_errors (run_id, target_id, source, app_name, status, error_details, logged_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            """, (run_id, target_id, source, app_name, status, error_details, logged_at))
+            conn.commit()
+            return cursor.lastrowid
+
+    def insert_reviews_transaction(self, app_id_or_product_id: int, reviews: List[Dict[str, Any]], target_id: Optional[int] = None) -> Tuple[int, int]:
+        """
+        双表同步数据事务写入 (raw_reviews + normalized_reviews)，使用 UNIQUE 索引保证去重，返回 (inserted_count, skipped_count)。
+        Dual-table transaction loader inserting raw & normalized review records with UNIQUE deduplication.
         """
         inserted_count = 0
         skipped_count = 0
@@ -162,8 +329,8 @@ class DatabaseManager:
                 if not review_id:
                     continue
 
-                # 查询数据库中是否已存在该 review_id (实现 persistent deduplication)
-                cursor.execute("SELECT id FROM reviews WHERE review_id = ?", (review_id,))
+                # 查询 normalized_reviews 中是否已存在 review_id
+                cursor.execute("SELECT review_id_pk FROM normalized_reviews WHERE review_id = ?", (review_id,))
                 if cursor.fetchone():
                     skipped_count += 1
                     continue
@@ -172,24 +339,34 @@ class DatabaseManager:
                 if isinstance(raw_payload_str, dict):
                     raw_payload_str = json.dumps(raw_payload_str, ensure_ascii=False)
 
+                retrieved_at = r.get("retrieved_at", datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+
                 try:
+                    # 1. 插入 raw_reviews 表
                     cursor.execute("""
-                        INSERT INTO reviews (
-                            review_id, product_id, author, rating, title, content,
-                            time, retrieved_at, app_version, verification_url, raw_payload
+                        INSERT INTO raw_reviews (target_id, review_id, raw_json, retrieved_at)
+                        VALUES (?, ?, ?, ?)
+                    """, (target_id, review_id, raw_payload_str, retrieved_at))
+                    raw_id = cursor.lastrowid
+
+                    # 2. 插入 normalized_reviews 表
+                    cursor.execute("""
+                        INSERT INTO normalized_reviews (
+                            review_id, raw_id, app_id, author, rating, title, content,
+                            time, retrieved_at, app_version, verification_url
                         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """, (
                         review_id,
-                        product_id,
+                        raw_id,
+                        app_id_or_product_id,
                         r.get("author", "Anonymous"),
                         int(r.get("rating", 1)),
                         r.get("title", ""),
                         r.get("content", ""),
                         r.get("time"),
-                        r.get("retrieved_at", datetime.now().strftime("%Y-%m-%d %H:%M:%S")),
+                        retrieved_at,
                         r.get("app_version", ""),
-                        r.get("verification_url", ""),
-                        raw_payload_str
+                        r.get("verification_url", "")
                     ))
                     inserted_count += 1
                 except sqlite3.IntegrityError:
@@ -201,42 +378,62 @@ class DatabaseManager:
 
     def verify_data_health(self) -> Dict[str, Any]:
         """
-        执行 SQL 诊断分析查询，检查 NULL 缺失率、评分分布、平均文本长度与重复 ID 数。
-        Run SQL health inspection queries inspecting missing value rates, rating dist, avg text length, and duplicates.
+        执行 SQL 诊断分析查询，检查 6 表数据量、缺失率、评分分布、运行历史与错误审计。
+        Run SQL health diagnostic queries over the 6 normalized tables.
         """
         health = {}
         with self.get_connection() as conn:
             cursor = conn.cursor()
 
-            # 1. 评论记录总数
-            cursor.execute("SELECT COUNT(*) AS cnt FROM reviews;")
+            # 1. 各表记录数汇总 (Table row counts)
+            cursor.execute("SELECT COUNT(*) AS cnt FROM apps;")
+            apps_cnt = cursor.fetchone()["cnt"]
+
+            cursor.execute("SELECT COUNT(*) AS cnt FROM normalized_reviews;")
             total_reviews = cursor.fetchone()["cnt"]
 
-            # 2. 字段 NULL 缺失数
+            cursor.execute("SELECT COUNT(*) AS cnt FROM raw_reviews;")
+            raw_cnt = cursor.fetchone()["cnt"]
+
+            cursor.execute("SELECT COUNT(*) AS cnt FROM ingestion_runs;")
+            runs_cnt = cursor.fetchone()["cnt"]
+
+            cursor.execute("SELECT COUNT(*) AS cnt FROM run_targets;")
+            targets_cnt = cursor.fetchone()["cnt"]
+
+            cursor.execute("SELECT COUNT(*) AS cnt FROM collection_errors;")
+            errors_cnt = cursor.fetchone()["cnt"]
+
+            # 2. 字段 NULL 缺失数统计
             cursor.execute("""
                 SELECT 
                     SUM(CASE WHEN time IS NULL OR time = 'N/A' THEN 1 ELSE 0 END) AS missing_times,
                     SUM(CASE WHEN app_version IS NULL OR app_version = '' THEN 1 ELSE 0 END) AS missing_versions,
                     SUM(CASE WHEN title IS NULL OR title = '' THEN 1 ELSE 0 END) AS missing_titles
-                FROM reviews;
+                FROM normalized_reviews;
             """)
             missing_row = cursor.fetchone()
 
             # 3. 平均文本长度
-            cursor.execute("SELECT AVG(LENGTH(content)) AS avg_len FROM reviews;")
+            cursor.execute("SELECT AVG(LENGTH(content)) AS avg_len FROM normalized_reviews;")
             avg_len_row = cursor.fetchone()
             avg_text_length = round(avg_len_row["avg_len"] or 0.0, 1)
 
             # 4. 星级评分分布
-            cursor.execute("SELECT rating, COUNT(*) as cnt FROM reviews GROUP BY rating ORDER BY rating;")
+            cursor.execute("SELECT rating, COUNT(*) as cnt FROM normalized_reviews GROUP BY rating ORDER BY rating;")
             rating_dist = {row["rating"]: row["cnt"] for row in cursor.fetchall()}
 
-            # 5. 采集运行日志总条数与状态占比
+            # 5. 全局调度状态占比
             cursor.execute("SELECT status, COUNT(*) as cnt FROM ingestion_runs GROUP BY status;")
             runs_status = {row["status"]: row["cnt"] for row in cursor.fetchall()}
 
             health = {
+                "registered_apps_count": apps_cnt,
                 "total_reviews_in_db": total_reviews,
+                "raw_payloads_count": raw_cnt,
+                "total_ingestion_runs": runs_cnt,
+                "run_targets_count": targets_cnt,
+                "collection_errors_count": errors_cnt,
                 "missing_publication_times": missing_row["missing_times"] if missing_row else 0,
                 "missing_app_versions": missing_row["missing_versions"] if missing_row else 0,
                 "missing_titles": missing_row["missing_titles"] if missing_row else 0,

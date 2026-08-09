@@ -14,7 +14,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from phase2.cleaner import clean_text, normalize_rating, normalize_timestamp, validate_review
 from phase2.db import DatabaseManager
-from phase2.models import IngestionRunLog, ProductRecord, ReviewRecord
+from phase2.models import IngestionRunLog, ProductRecord, ReviewRecord, AppRecord, RunTargetLog
 from phase2.scrapers import fetch_google_play_reviews, fetch_apple_app_store_reviews
 from phase2.pipeline import IngestionPipeline
 
@@ -22,7 +22,7 @@ from phase2.pipeline import IngestionPipeline
 class TestPhase2PipelineAndDatabase(unittest.TestCase):
     """
     第二阶段 100% 离线单元测试套件 (Phase 2 Offline Unit Test Suite)
-    测试清洗器、数据库 Schema、高吞吐去重写入、raw_payload 保存、健康度诊断与管道控制。
+    测试清洗器、6 表 Schema、高吞吐去重写入、raw_payload 保存、健康度诊断与三场景增量测试。
     """
 
     def setUp(self):
@@ -66,12 +66,12 @@ class TestPhase2PipelineAndDatabase(unittest.TestCase):
         self.assertFalse(is_val2)
 
     # ====================================================
-    # 2. Database 关系型建表与增量去重测试
+    # 2. Database 6 表 Schema 建表与双表事务去重测试
     # ====================================================
-    def test_database_product_and_deduplication(self):
-        """测试产品记录创建与数据库级 UNIQUE 去重"""
-        pid = self.db.get_or_create_product("Slack", "Collaboration", "http://slack.com")
-        self.assertGreater(pid, 0)
+    def test_database_6_table_schema_and_deduplication(self):
+        """测试 6 表架构建立、应用注册与双表事务 (raw_reviews + normalized_reviews) 去重"""
+        app_id = self.db.get_or_create_app("Slack", "Collaboration", "com.Slack", "618783545")
+        self.assertGreater(app_id, 0)
 
         reviews_batch1 = [
             {
@@ -88,19 +88,27 @@ class TestPhase2PipelineAndDatabase(unittest.TestCase):
             }
         ]
 
-        ins1, skip1 = self.db.insert_reviews_transaction(pid, reviews_batch1)
+        ins1, skip1 = self.db.insert_reviews_transaction(app_id, reviews_batch1)
         self.assertEqual(ins1, 1)
         self.assertEqual(skip1, 0)
 
-        # 再次插入相同的 review_id (测试数据库持久化去重)
-        ins2, skip2 = self.db.insert_reviews_transaction(pid, reviews_batch1)
+        # 校验 raw_reviews 与 normalized_reviews 中的双表写入
+        with self.db.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT COUNT(*) AS cnt FROM raw_reviews WHERE review_id = 'rev_001'")
+            self.assertEqual(cursor.fetchone()["cnt"], 1)
+            cursor.execute("SELECT COUNT(*) AS cnt FROM normalized_reviews WHERE review_id = 'rev_001'")
+            self.assertEqual(cursor.fetchone()["cnt"], 1)
+
+        # 再次插入相同的 review_id (测试数据库级 UNIQUE 幂等去重)
+        ins2, skip2 = self.db.insert_reviews_transaction(app_id, reviews_batch1)
         self.assertEqual(ins2, 0)
         self.assertEqual(skip2, 1)
 
-    def test_database_health_check_and_runs(self):
-        """测试数据健康度 SQL 查询与运行日志记录"""
-        pid = self.db.get_or_create_product("Zoom", "Productivity")
-        self.db.insert_reviews_transaction(pid, [
+    def test_database_health_check_and_audit_logs(self):
+        """测试 6 表健康度 SQL 查询与 collection_errors 异常审计日志"""
+        app_id = self.db.get_or_create_app("Zoom", "Productivity")
+        self.db.insert_reviews_transaction(app_id, [
             {
                 "review_id": "zoom_01",
                 "author": "Bob",
@@ -113,22 +121,15 @@ class TestPhase2PipelineAndDatabase(unittest.TestCase):
             }
         ])
 
-        run_log = IngestionRunLog(
-            source="Google Play Store",
-            product_name="Zoom",
-            status="SUCCESS",
-            records_fetched=1,
-            records_inserted=1,
-            records_skipped=0,
-            started_at="2026-07-31 20:00:00",
-            completed_at="2026-07-31 20:00:01"
-        )
-        self.db.record_run(run_log)
+        run_id = self.db.start_ingestion_run("TEST")
+        target_id = self.db.start_run_target(run_id, app_id, "Google Play Store")
+        self.db.log_collection_error(run_id, target_id, "Google Play Store", "Zoom", "EMPTY", "Empty result test")
+        self.db.complete_ingestion_run(run_id, "SUCCESS", 1, 1, 0)
 
         health = self.db.verify_data_health()
         self.assertEqual(health["total_reviews_in_db"], 1)
-        self.assertIn(4, health["rating_distribution"])
-        self.assertEqual(health["ingestion_runs_summary"].get("SUCCESS"), 1)
+        self.assertEqual(health["raw_payloads_count"], 1)
+        self.assertEqual(health["collection_errors_count"], 1)
 
     # ====================================================
     # 3. Scrapers 离线 Mock 提取与 Raw Payload 保留测试

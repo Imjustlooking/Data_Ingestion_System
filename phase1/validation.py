@@ -399,7 +399,7 @@ Sampled evaluation metrics across the 5 target applications using comparable sam
 
 | App Name | Platform | Per-App Records | Core Completeness | Publication Timestamp | Review Title | App Version |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-{per_app_table_rows}| **5 Apps Total (Apple)** | **Apple App Store** | **{app_metrics['total_reviews']}** | **{app_metrics['core_completeness_pct']}%** | **{app_metrics['timestamp_coverage_pct']}%** | **{app_metrics['overall_completeness_pct']}%** | **100.0%** |
+{per_app_table_rows}| **5 Apps Total (Apple)** | **Apple App Store** | **{app_metrics['total_reviews']}** | **{app_metrics['core_completeness_pct']}%** | **{app_metrics['timestamp_coverage_pct']}%** | **{app_metrics.get('title_field_present', 100.0)}%** | **100.0%** |
 | **5 Apps Total (Google)** | **Google Play Store** | **{play_metrics['total_reviews']}** | **{play_metrics['core_completeness_pct']}%** | **{play_metrics['timestamp_coverage_pct']}%** | **0.0%** | **{100 - play_metrics['missing_version_rate_pct']:.1f}%** |
 
 ### Field Classification Details:
@@ -420,7 +420,7 @@ To directly evaluate deduplication idempotency, 2 consecutive complete ingestion
 | **Apple App Store** | Run 1 | {dedup_stats['app']['run1']['records_fetched']} | {dedup_stats['app']['run1']['new_inserted']} | {dedup_stats['app']['run1']['duplicates_skipped']} | {dedup_stats['app']['run1']['missing_unstable_ids']} |
 | **Apple App Store** | Run 2 | {dedup_stats['app']['run2']['records_fetched']} | {dedup_stats['app']['run2']['new_inserted']} | {dedup_stats['app']['run2']['duplicates_skipped']} | {dedup_stats['app']['run2']['missing_unstable_ids']} |
 
-- **Test Conclusion**: Google Play `reviewId` demonstrates global deterministic uniqueness, achieving **100% exact duplicate skipping** during polling deduplication.
+- **Test Conclusion**: The immediate two-pass test confirms that reviews retrieved within the same collection window are loaded without record duplication, achieving 100% duplicate skipping across the short-window test pass.
 
 ---
 

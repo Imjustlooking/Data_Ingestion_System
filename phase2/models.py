@@ -6,37 +6,69 @@ from typing import Optional, Dict, Any
 
 
 @dataclass
-class ProductRecord:
+class AppRecord:
     """
-    产品维度模型 (Product Dimension DTO)
+    应用维度模型 (Application Dimension DTO - Table: apps)
     """
-    product_name: str
+    app_name: str
     category: str
-    website_url: Optional[str] = None
-    product_id: Optional[int] = None
+    play_package_id: Optional[str] = None
+    apple_app_id: Optional[str] = None
+    app_id: Optional[int] = None
 
 
 @dataclass
 class IngestionRunLog:
     """
-    管道运行追踪模型 (Ingestion Run Metadata Tracking DTO)
+    管道运行追踪模型 (Pipeline Execution Log DTO - Table: ingestion_runs)
     """
-    source: str
-    product_name: str
-    status: str  # "SUCCESS", "EMPTY", "FAILED"
-    records_fetched: int = 0
-    records_inserted: int = 0
-    records_skipped: int = 0
+    status: str  # "SUCCESS", "EMPTY", "PARTIAL", "FAILED"
+    source: str = "Multi-Source"
+    product_name: str = "All Apps"
+    total_fetched: int = 0
+    total_inserted: int = 0
+    total_skipped: int = 0
+    total_failed: int = 0
     started_at: Optional[str] = None
     completed_at: Optional[str] = None
+    triggered_by: str = "CLI"
     error_details: Optional[str] = None
     run_id: Optional[int] = None
 
 
 @dataclass
+class RunTargetLog:
+    """
+    应用目标粒度执行追踪模型 (Granular Target Execution DTO - Table: run_targets)
+    """
+    run_id: int
+    app_id: int
+    source: str  # "Google Play Store", "Apple App Store"
+    status: str  # "SUCCESS", "EMPTY", "FAILED"
+    fetched_count: int = 0
+    inserted_count: int = 0
+    skipped_count: int = 0
+    started_at: Optional[str] = None
+    completed_at: Optional[str] = None
+    target_id: Optional[int] = None
+
+
+@dataclass
+class RawReviewRecord:
+    """
+    原生 Payload 数据模型 (Untouched JSON Payload DTO - Table: raw_reviews)
+    """
+    target_id: int
+    review_id: str
+    raw_json: str
+    retrieved_at: str
+    raw_id: Optional[int] = None
+
+
+@dataclass
 class ReviewRecord:
     """
-    标准化评论数据与原生 Payload 传输模型 (Standardized Review & Raw Payload DTO)
+    标准化评论数据模型 (Normalized Clean Review DTO - Table: normalized_reviews)
     """
     review_id: str
     product_name: str
@@ -50,3 +82,25 @@ class ReviewRecord:
     retrieved_at: Optional[str] = None  # Pipeline 系统采集时刻 / Pipeline collection execution timestamp
     app_version: Optional[str] = ""
     verification_url: Optional[str] = ""
+    app_id: Optional[int] = None
+    raw_id: Optional[int] = None
+    review_id_pk: Optional[int] = None
+
+
+@dataclass
+class CollectionErrorLog:
+    """
+    异常与错误审计日志模型 (Audit Log DTO - Table: collection_errors)
+    """
+    run_id: int
+    target_id: Optional[int]
+    source: str
+    app_name: str
+    status: str  # "EMPTY", "FAILED"
+    error_details: str
+    logged_at: Optional[str] = None
+    error_id: Optional[int] = None
+
+
+# 向后兼容别名 (Backward compatibility alias)
+ProductRecord = AppRecord

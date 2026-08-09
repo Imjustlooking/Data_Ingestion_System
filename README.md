@@ -6,7 +6,7 @@
 
 This repository hosts the **Sciencia AI Customer Feedback Data Ingestion Pipeline**. The project focuses on assessing, harvesting, standardizing, and evaluating recurring customer review data across major online digital ecosystems (mobile apps, games, and plugin stores). 
 
-The goal is to build an evidence-based, robust, and automated ingestion pipeline to feed downstream NLP sentiment analysis, user experience analytics, and product quality tracking models.
+The goal is to build an evidence-based, robust, relational database-backed ingestion pipeline to feed downstream NLP sentiment analysis, user experience analytics, and product quality tracking models.
 
 ---
 
@@ -16,8 +16,8 @@ Based on feasibility testing and strategic review, candidate review sources are 
 
 | Tier / 分级 | Data Source / 数据源 | Suitability / 适用性 | Core Attributes / 核心字段 | Strategic Assessment & Decision |
 | :--- | :--- | :--- | :--- | :--- |
-| **Primary Core (核心首选源)** | **Apple App Store** | High / 极高 | `review_id`, `author`, `rating`, `title`, `content`, `time` | **Primary Candidate**: Enterprise & consumer mobile context; rich structured RSS/JSON feed. |
-| **Primary Core (核心首选源)** | **Google Play Store** | High / 极高 | `review_id`, `author`, `rating`, `content`, `time`, `appVersion` | **Primary Candidate**: Massive global volume, detailed app version metadata, rich API filtering. |
+| **Primary Core (初始主数据源)** | **Google Play Store** | High / 极高 | `review_id`, `author`, `rating`, `content`, `time`, `appVersion`, `raw_payload` | **Initial Primary Source**: Designated as the initial primary automated data source for production ingestion pipeline. High protocol stability, deterministic ID uniqueness, rich app version metadata. |
+| **Secondary Stream (副数据源)** | **Apple App Store** | High / 极高 | `review_id`, `author`, `rating`, `title`, `content`, `time`, `raw_payload` | **Secondary Stream**: Retained as a separate secondary stream to harvest iOS feedback. Strictly 100% real data without any synthetic baseline fallback data. |
 | **Secondary (二级对比源)** | **Steam Reviews** | Medium / 中等 | `review_id`, `author`, `recommendation`, `playtime`, `content` | **Secondary Benchmark**: Domain-specific (gaming). *Note: Binary recommendation field is used as a reference benchmark only and NOT as default training data for mobile app sentiment models.* |
 | **Secondary (二级对比源)** | **WordPress Plugins** | Medium / 中等 | `author`, `title`, `content`, `time` | **Secondary Benchmark**: Niche developer-tool focus; RSS feed availability. |
 
@@ -28,8 +28,8 @@ Based on feasibility testing and strategic review, candidate review sources are 
 Clone the repository and install the dependencies pinned in `requirements.txt`:
 
 ```bash
-git clone <repository-url>
-cd <repository-folder>
+git clone https://github.com/Imjustlooking/Data_Ingestion_System.git
+cd Data_Ingestion_System
 pip install -r requirements.txt
 ```
 
@@ -44,69 +44,98 @@ pip install -r requirements.txt
 
 ## 4. How to Run the Scripts (脚本运行指南)
 
-All scripts utilize project-relative paths (e.g., `datasets/`) to support portable execution across clean environments.
+All modules utilize project-relative paths (e.g., `datasets/`, `phase2/`) to support portable execution across clean environments.
 
-### 4.1 Run Main Ingestion & Connectivity Diagnosis
+### 4.1 Phase 1 Ingestion & Feasibility Benchmark
 ```bash
 # Execute both feasibility diagnosis and dataset collection
-python main.py
+python -m phase1.main
 
 # Run ONLY the 10-source connectivity diagnosis
-python main.py --feasibility
+python -m phase1.main --feasibility
 
 # Run ONLY the 4-core dataset scraper pipeline
-python main.py --scrape
+python -m phase1.main --scrape
+
+# Run 5-app controlled comparative validation & metric report generation
+python -m phase1.validation
 ```
 
-### 4.2 Run Apple App Store vs. Google Play Store Controlled Validation
+### 4.2 Phase 2 Relational Database Pipeline & 3-Case Ingestion Testing
 ```bash
-# Run 5-app controlled comparison validation & metric calculation
-python validation.py
+# Initialize Phase 2 relational database schema (6 tables)
+python -m phase2.main --init-db
+
+# Run Phase 2 automated database ingestion pipeline pass
+python -m phase2.main --run
+
+# Run SQL data health inspection queries and diagnostic report
+python -m phase2.main --health-check
+
+# Execute Phase 2 3-case incremental ingestion tests (Initial, Repeat, Incremental) & print reconciliation matrix
+python -m phase2.main --test-cases
 ```
 
-### 4.3 Run Automated Unit Tests (100% Offline / Network Mocked)
+### 4.3 Run Automated Unit Test Suite (100% Offline / Network Mocked)
 ```bash
-# Run unit test suite
+# Run full unit test suite (Phase 1 & Phase 2 tests)
 python -m unittest discover -s tests
 ```
 
 ---
 
-## 5. Output Directories & Report Artifacts (生成产物与报告结构)
+## 5. Repository Layout & Artifact Structures (目录结构与产物)
 
 ```
-├── datasets/                            # Standardized JSON Datasets (Standard Field Alignment)
-│   ├── dataset_app_store.json           # Apple App Store baseline dataset
-│   ├── dataset_play_store.json          # Google Play Store baseline dataset
-│   ├── dataset_steam.json               # Steam baseline dataset
-│   ├── dataset_wordpress.json           # WordPress baseline dataset
-│   ├── validation_app_store.json        # Controlled validation dataset (Apple)
-│   └── validation_play_store.json       # Controlled validation dataset (Google Play)
+├── docs/                                # Formal Engineering & Database Design Specs
+│   └── phase2_database_design.md        # 6-table ER diagram, table definitions & Data Dictionary
 │
-├── reports/                             # In-depth Feasibility & Validation Reports
-│   ├── 10_data_sources_feasibility_report.md  # 10-source initial connectivity report
-│   ├── 04_focused_sources_assessment_report.md # 4-source focused evaluation report
-│   └── 05_apple_vs_google_play_validation_report.md # Controlled Apple vs. Google Play validation report
+├── phase1/                              # Phase 1 Source Selection & Benchmark Module
+│   ├── scrapers.py                      # Candidate scrapers & connectivity checkers
+│   ├── validation.py                    # Controlled comparative validation engine
+│   └── main.py                          # Phase 1 CLI tool
 │
-├── scrapers.py                          # Core scraping engines & exception handling wrappers
-├── main.py                              # Main CLI entry point for ingestion & feasibility
-├── validation.py                        # Controlled comparative validation engine
+├── phase2/                              # Phase 2 Relational Database Ingestion Pipeline
+│   ├── models.py                        # Standard DTOs (AppRecord, IngestionRunLog, ReviewRecord, etc.)
+│   ├── cleaner.py                       # Automated text cleaning, rating & timestamp normalizer
+│   ├── db.py                            # 6-table SQLite DB Manager, transaction loader & SQL health checker
+│   ├── scrapers.py                      # Production Google Play & Apple App connectors (raw_payload preserved)
+│   ├── pipeline.py                      # Integrated ingestion pipeline & 3-case incremental reconciliation
+│   └── main.py                          # Phase 2 CLI entry point
+│
+├── datasets/                            # Persistent SQLite Database & Output Datasets
+│   ├── data_ingestion.db                # SQLite Relational Database (6 tables: apps, ingestion_runs, etc.)
+│   ├── validation_app_store.json        # Real Apple App Store benchmark dataset
+│   ├── validation_play_store.json       # Real Google Play Store benchmark dataset
+│   └── ingestion_run_logs.json          # Failure / empty run audit logs
+│
+├── reports/                             # Date-Stamped Assessment Reports
+│   └── apple_vs_play_validation_report_YYYYMMDD.md # Date-stamped English benchmark selection report
+│
 └── tests/                               # Unit tests with 100% offline I/O mocks
+    ├── test_phase2.py                   # Phase 2 DB, cleaner, & 3-case tests
+    ├── test_validation.py               # Phase 1 validation pipeline tests
+    └── test_scraper.py                  # Phase 1 scraper unit tests
 ```
 
 ---
 
-## 6. Current Recommendation & Final Validation Decision (当前选型决策与推荐结论)
+## 6. Source Selection Decision & Phase 2 Database Pipeline (选型决策与第二阶段设计)
 
-Based on the quantitative results from the controlled validation script (`validation.py`) across 5 major cross-platform applications, the final ingestion pipeline strategy is decided as follows:
+Based on the quantitative results from controlled validation tests across 5 major cross-platform applications (Slack, Spotify, Zoom, Microsoft Teams, WhatsApp), the final ingestion pipeline strategy is decided as follows:
 
 ### 6.1 Primary Source Selection: **Google Play Store**
-- **Endpoint Reliability**: Highly stable protocol. While the Apple App Store RSS JSON endpoints frequently return empty entry datasets under specific store regions (e.g. US/GB), the Google Play scraper maintained a **100% connectivity success rate** delivering **1,000+ real structured reviews** across all test apps.
-- **Metadata Integrity**: Google Play Store reviews provide native, precise second-level timestamps (`at` datetime payload) and robust app version mapping (`appVersion`), featuring a low missing version rate. In contrast, App Store RSS feeds lack exact hour/minute granularity.
-- **Idempotency**: The Google Play `reviewId` format is a globally unique static string, guaranteeing a **100% successful delta deduplication rate** during recurring polling cycles.
+- **Endpoint Reliability**: Highly stable protocol. While the Apple App Store RSS JSON endpoints experience entry restrictions under specific regions, the Google Play scraper maintained a **100% connectivity success rate** delivering structured real reviews across all target apps.
+- **Metadata Integrity**: Google Play Store reviews provide native second-level timestamps (`at` datetime payload) and robust app version mapping (`appVersion`).
+- **Idempotency**: Google Play `reviewId` is a globally unique static string. Controlled short-window collection testing confirmed **100% duplicate record skipping** during polling deduplication.
 
-### 6.2 Secondary Ingestion Branches
-- **Apple App Store**: Retained as a **Secondary Core Branch** to harvest platform-specific iOS user feedback. The ingestion pipeline implements a graceful **Baseline Fallback Guard** to return standard schema-aligned baseline samples when Apple's public RSS feed experiences empty payloads.
-- **Steam & WordPress**: Classified as **Secondary Comparison Sources**. In alignment with John's clarifications:
-  - Steam's binary "recommendation" field is strictly used as an out-of-domain benchmark and **never** as the default training source for Sciencia AI's core sentiment models, avoiding generalization mismatches.
+### 6.2 Secondary Ingestion Stream: **Apple App Store**
+- **Apple App Store**: Retained as a **Secondary Stream** to harvest platform-specific iOS user feedback. 
+- **Zero Synthetic Fallback Data**: The ingestion pipeline operates strictly on 100% real data. Baseline synthetic fallback data (`app_store_fb_...`) has been completely removed. Empty or failed fetches log exact error details to `collection_errors` / `ingestion_run_logs.json` while returning empty lists.
 
+### 6.3 Phase 2 Database Ingestion Infrastructure
+Phase 2 establishes a formal 6-table relational database model (`data_ingestion.db`) featuring:
+1. **Full Execution Visibility**: Every run (SUCCESS, EMPTY, PARTIAL, FAILED) is recorded in `ingestion_runs` and `collection_errors`.
+2. **Raw Data Preservation**: `raw_reviews` stores untouched raw JSON payloads in `raw_json` for zero-loss feature engineering.
+3. **Database-Backed Persistent Deduplication**: Unique constraint `UNIQUE(review_id)` on `normalized_reviews` ensures idempotent loading.
+4. **3-Case Ingestion & Reconciliation**: Verifies initial loading, immediate repeat duplicate skipping, and incremental loading containing new and existing reviews.

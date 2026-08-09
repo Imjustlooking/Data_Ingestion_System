@@ -200,6 +200,7 @@ class TestValidationPipeline(unittest.TestCase):
             "total_reviews": 10,
             "core_completeness_pct": 95.0,
             "overall_completeness_pct": 90.0,
+            "title_field_present": 100.0,
             "avg_text_length": 80.0,
             "timestamp_coverage_pct": 100.0,
             "missing_version_rate_pct": 10.0,
