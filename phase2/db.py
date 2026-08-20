@@ -147,6 +147,37 @@ class DatabaseManager:
                 );
             """)
 
+            # 检查并平滑迁移 raw_reviews 表约束 (移除旧的全局 UNIQUE(review_id) 约束以支持多轮观测流水)
+            cursor.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='raw_reviews';")
+            raw_tbl_row = cursor.fetchone()
+            if raw_tbl_row and ("UNIQUE" in raw_tbl_row["sql"] or "unique" in raw_tbl_row["sql"].lower()):
+                cursor.execute("DROP VIEW IF EXISTS reviews;")
+                cursor.execute("""
+                    CREATE TABLE IF NOT EXISTS raw_reviews_migrated (
+                        raw_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        target_id INTEGER,
+                        review_id VARCHAR(255) NOT NULL,
+                        raw_json TEXT NOT NULL,
+                        retrieved_at DATETIME NOT NULL,
+                        FOREIGN KEY (target_id) REFERENCES run_targets (target_id) ON DELETE SET NULL
+                    );
+                """)
+                cursor.execute("INSERT OR IGNORE INTO raw_reviews_migrated SELECT * FROM raw_reviews;")
+                cursor.execute("DROP TABLE raw_reviews;")
+                cursor.execute("ALTER TABLE raw_reviews_migrated RENAME TO raw_reviews;")
+
+            # 检查 normalized_reviews 是否需要热更新增加 source 字段并升级复合唯一约束
+            cursor.execute("PRAGMA table_info(normalized_reviews);")
+            norm_columns = [col["name"] for col in cursor.fetchall()]
+            if norm_columns and "source" not in norm_columns:
+                cursor.execute("ALTER TABLE normalized_reviews ADD COLUMN source VARCHAR(100) DEFAULT 'Google Play Store';")
+
+            # 确保 raw_reviews 索引为非唯一索引 (Ensure raw_reviews index is non-unique for multi-run lineage)
+            try:
+                cursor.execute("DROP INDEX IF EXISTS idx_raw_reviews_review_id;")
+            except Exception:
+                pass
+
             # 索引建立以保证高吞吐查询与持久化复合去重 (Indexes declaration)
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_raw_reviews_review_id ON raw_reviews(review_id);")
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_raw_reviews_target_id ON raw_reviews(target_id);")
