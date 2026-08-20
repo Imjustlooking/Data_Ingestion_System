@@ -52,13 +52,14 @@ def main():
     parser.add_argument("--init-db", action="store_true", help="初始化关系型数据库 Schema 与索引")
     parser.add_argument("--run", action="store_true", help="运行 Phase 2 基于数据库的自动化数据管道")
     parser.add_argument("--health-check", action="store_true", help="运行关系型数据库 SQL 数据健康度诊断与统计")
-    parser.add_argument("--test-cases", action="store_true", help="运行 John 要求的三场景增量采集测试与对账矩阵 (Initial, Repeat, Incremental)")
+    parser.add_argument("--test-2apps", action="store_true", help="运行 John 要求的双应用受控数据库集成测试与对账 (Slack & Spotify: Initial, Repeat, Partial-Overlap)")
+    parser.add_argument("--test-cases", action="store_true", help="运行 5 款应用的三场景增量采集测试与对账矩阵 (Initial, Repeat, Incremental)")
     parser.add_argument("--db-path", type=str, default="datasets/data_ingestion.db", help="数据库文件路径")
 
     args = parser.parse_args()
     db_path = args.db_path
 
-    if not args.init_db and not args.run and not args.health_check and not args.test_cases:
+    if not args.init_db and not args.run and not args.health_check and not args.test_2apps and not args.test_cases:
         print("[-] 未指定任何 CLI 参数，默认先运行数据库初始化、执行数据管道并打印健康诊断报告...\n")
         db = DatabaseManager(db_path)
         db.init_db()
@@ -70,6 +71,10 @@ def main():
             db = DatabaseManager(db_path)
             db.init_db()
             print(f"[SUCCESS] 关系型数据库 Schema 与索引初始化完成: {db_path}")
+
+        if args.test_2apps:
+            pipeline = IngestionPipeline(db_path)
+            pipeline.run_two_app_controlled_integration_test()
 
         if args.test_cases:
             pipeline = IngestionPipeline(db_path)

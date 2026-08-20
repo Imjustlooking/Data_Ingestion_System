@@ -2,20 +2,30 @@
 ## (第二阶段关系型数据库架构与 Schema 设计规范)
 
 > **Document ID**: SPEC-20260809-DB-01  
+> **版本 (Version)**: v1.1 (2026-08-19)  
 > **Target Database Engine**: SQLite (3.x) / PostgreSQL Compatible  
 > **Associated Target Data**: `datasets/data_ingestion.db`  
 
 ---
 
+## 修订记录 (Changelog)
+
+- **v1.1 (2026-08-19)**: 
+  1. **规范唯一性规则重构 (Canonical Uniqueness Rule)**：在 `normalized_reviews` 表中显式引入 `source` 维度，将原本仅依赖 `review_id` 的单列唯一约束升级为 `(source, review_id)` 复合唯一性约束 `UNIQUE(source, review_id)`，彻底解决跨平台（Google Play 与 Apple App Store）潜在的 ID 空间重叠与碰撞问题。
+  2. **明确 Raw 数据血缘与多轮观测历史 (Raw Observation Lineage)**：将 `raw_reviews` 定位为跨运行周期的完整源数据观测流水（Full Observation History Across Runs），移除表级 `review_id UNIQUE` 约束。每次调度采集到的原始 JSON payload 均与 `target_id` 强绑定落盘；将幂等去重屏障严格收敛于规范化业务层 (`normalized_reviews`)。
+- **v1.0 (2026-08-09)**: 基线版本，定义 6 表正规化关系型架构与初步 Schema。
+
+---
+
 ## 1. System Overview & Design Principles (系统概述与设计原则)
 
-The Phase 2 ingestion infrastructure transitions Sciencia AI's data collection pipeline from static JSON datasets to a **6-table normalized relational database architecture**.
+Phase 2 数据采集与质量基础设施将 Sciencia AI 的数据管道从静态 JSON 文件迁移至 **6 表正规化关系型数据库架构** (`data_ingestion.db`)。
 
-### Core Engineering Principles:
-1. **Full Execution History Visibility**: Every pipeline pass—whether resulting in `SUCCESS`, `EMPTY`, `PARTIAL`, or `FAILED` status—is persistently tracked in `ingestion_runs`, `run_targets`, and `collection_errors`. No execution is silently lost.
-2. **Raw Data Preservation (`raw_reviews`)**: Raw JSON response payloads returned from public scraper/API endpoints are preserved untouched in `raw_json` to prevent loss of unparsed metadata for future NLP feature engineering.
-3. **Database-Enforced Idempotency & Persistent Deduplication**: Unique constraint `UNIQUE(review_id)` on both `raw_reviews` and `normalized_reviews` ensures that duplicate polling fetches are skipped at the database engine level with zero record corruption.
-4. **Relational Integrity & Normalization**: Clean separation between Application Dimensions (`apps`), Run Metadata (`ingestion_runs`), Target Executions (`run_targets`), Raw Ingestion (`raw_reviews`), Normalized Content (`normalized_reviews`), and Error Logs (`collection_errors`).
+### 核心工程原则 (Core Engineering Principles):
+1. **全调度生命周期可见性 (Full Execution History Visibility)**：每一次管道运行（无论是 `SUCCESS`、`EMPTY`、`PARTIAL` 还是 `FAILED` 状态）均被完整记录在 `ingestion_runs`、`run_targets` 和 `collection_errors` 表中，杜绝无日志的静默失败。
+2. **多轮观测原始数据血缘保留 (Raw Data Preservation & Observation Lineage)**：`raw_reviews` 完整保留每次采集观测到的未经修改的源端原始 JSON 字符串（`raw_json`），支持多轮运行观测留痕，为下游 NLP 特征工程与历史审计提供 100% 未失真的源数据。
+3. **复合规范唯一性与业务层去重 (Canonical Composite Uniqueness & Idempotent Ingestion)**：在规范化表 `normalized_reviews` 上声明 `UNIQUE(source, review_id)` 复合约束，确保跨源（Google Play 与 Apple App Store）独立判定唯一性，并在业务层提供可靠的幂等插入保障。
+4. **正规化与关注点分离 (Relational Normalization)**：清晰切分应用维度 (`apps`)、调度全局批次 (`ingestion_runs`)、目标级粒度执行 (`run_targets`)、原始观测流水 (`raw_reviews`)、清洗规范化内容 (`normalized_reviews`) 及错误诊断日志 (`collection_errors`)。
 
 ---
 
@@ -28,7 +38,7 @@ erDiagram
     INGESTION_RUNS ||--o{ RUN_TARGETS : "contains"
     INGESTION_RUNS ||--o{ COLLECTION_ERRORS : "logs"
     RUN_TARGETS ||--o{ RAW_REVIEWS : "produces"
-    RAW_REVIEWS ||--|| NORMALIZED_REVIEWS : "transforms_to"
+    RAW_REVIEWS ||--o{ NORMALIZED_REVIEWS : "transforms_to"
 
     APPS {
         int app_id PK
@@ -67,14 +77,15 @@ erDiagram
     RAW_REVIEWS {
         int raw_id PK
         int target_id FK
-        string review_id UK
-        text raw_json
+        string review_id "Source Review ID"
+        text raw_json "Raw JSON string"
         datetime retrieved_at
     }
 
     NORMALIZED_REVIEWS {
         int review_id_pk PK
-        string review_id UK
+        string source "Composite UK Part 1"
+        string review_id "Composite UK Part 2"
         int raw_id FK
         int app_id FK
         string author
@@ -85,6 +96,7 @@ erDiagram
         datetime retrieved_at
         string app_version
         string verification_url
+        datetime created_at
     }
 
     COLLECTION_ERRORS {
@@ -104,110 +116,141 @@ erDiagram
 ## 3. Data Dictionary & Table Definitions (数据字典与表结构规范)
 
 ### 3.1 Table: `apps` (Application Dimension Registry)
-Stores registered target applications across Google Play Store and Apple App Store.
+登记跨平台目标应用基础维度信息。
 
-| Column Name | Data Type | Constraints | Description |
+| 字段名 (Column) | 数据类型 (Type) | 约束 (Constraints) | 业务描述 (Description) |
 | :--- | :--- | :--- | :--- |
-| `app_id` | `INTEGER` | `PRIMARY KEY AUTOINCREMENT` | Internal surrogate primary key |
-| `app_name` | `VARCHAR(100)` | `UNIQUE NOT NULL` | Business application name (e.g. `"Slack"`) |
-| `category` | `VARCHAR(100)` | `NOT NULL` | Business classification (e.g. `"Collaboration"`) |
-| `play_package_id` | `VARCHAR(255)` | `NULLABLE` | Google Play package identifier (e.g. `"com.Slack"`) |
-| `apple_app_id` | `VARCHAR(100)` | `NULLABLE` | Apple App Store numerical ID (e.g. `"618783545"`) |
-| `created_at` | `DATETIME` | `DEFAULT CURRENT_TIMESTAMP` | System registration timestamp |
+| `app_id` | `INTEGER` | `PRIMARY KEY AUTOINCREMENT` | 应用内部代理主键 |
+| `app_name` | `VARCHAR(100)` | `UNIQUE NOT NULL` | 业务应用标准名称 (如 `"Slack"`) |
+| `category` | `VARCHAR(100)` | `NOT NULL` | 应用所属行业分类 (如 `"Collaboration"`) |
+| `play_package_id` | `VARCHAR(255)` | `NULLABLE` | Google Play 应用包名 (如 `"com.Slack"`) |
+| `apple_app_id` | `VARCHAR(100)` | `NULLABLE` | Apple App Store 数字 ID (如 `"618783545"`) |
+| `created_at` | `DATETIME` | `DEFAULT CURRENT_TIMESTAMP` | 维度登记时间戳 |
 
 ---
 
 ### 3.2 Table: `ingestion_runs` (Pipeline Execution History)
-Records high-level pipeline execution metadata for every scheduled pass.
+记录管道全局调度运行历史元数据。
 
-| Column Name | Data Type | Constraints | Description |
+| 字段名 (Column) | 数据类型 (Type) | 约束 (Constraints) | 业务描述 (Description) |
 | :--- | :--- | :--- | :--- |
-| `run_id` | `INTEGER` | `PRIMARY KEY AUTOINCREMENT` | Pipeline run identifier |
-| `status` | `VARCHAR(50)` | `NOT NULL` | Overall pass status (`"SUCCESS"`, `"EMPTY"`, `"PARTIAL"`, `"FAILED"`) |
-| `total_fetched` | `INTEGER` | `DEFAULT 0` | Aggregated records fetched from all targets |
-| `total_inserted` | `INTEGER` | `DEFAULT 0` | Aggregated new records inserted into database |
-| `total_skipped` | `INTEGER` | `DEFAULT 0` | Aggregated duplicate records skipped |
-| `total_failed` | `INTEGER` | `DEFAULT 0` | Aggregated target execution failures |
-| `started_at` | `DATETIME` | `NOT NULL` | Pipeline execution start timestamp |
-| `completed_at` | `DATETIME` | `NULLABLE` | Pipeline execution completion timestamp |
-| `triggered_by` | `VARCHAR(100)` | `DEFAULT 'CLI'` | Execution trigger context (`"CLI"`, `"CRON"`, `"TEST"`) |
+| `run_id` | `INTEGER` | `PRIMARY KEY AUTOINCREMENT` | 调度批次唯一标识 |
+| `status` | `VARCHAR(50)` | `NOT NULL` | 调度最终状态 (`"SUCCESS"`, `"EMPTY"`, `"PARTIAL"`, `"FAILED"`) |
+| `total_fetched` | `INTEGER` | `DEFAULT 0` | 本次调度从各目标抓取的评论总条数 |
+| `total_inserted` | `INTEGER` | `DEFAULT 0` | 本次调度成功写入规范表的新记录数 |
+| `total_skipped` | `INTEGER` | `DEFAULT 0` | 本次调度识别并跳过的重复记录数 |
+| `total_failed` | `INTEGER` | `DEFAULT 0` | 本次调度执行失败的目标个数 |
+| `started_at` | `DATETIME` | `NOT NULL` | 调度启动时间戳 |
+| `completed_at` | `DATETIME` | `NULLABLE` | 调度完成时间戳 |
+| `triggered_by` | `VARCHAR(100)` | `DEFAULT 'CLI'` | 触发上下文 (`"CLI"`, `"CRON"`, `"TEST"`) |
 
 ---
 
 ### 3.3 Table: `run_targets` (Granular Target Execution Records)
-Tracks individual app-store pair execution statistics within a pipeline pass.
+记录单次调度中各“应用-数据源”执行对的详细统计与执行状态。
 
-| Column Name | Data Type | Constraints | Description |
+| 字段名 (Column) | 数据类型 (Type) | 约束 (Constraints) | 业务描述 (Description) |
 | :--- | :--- | :--- | :--- |
-| `target_id` | `INTEGER` | `PRIMARY KEY AUTOINCREMENT` | Target execution identifier |
-| `run_id` | `INTEGER` | `FOREIGN KEY (ingestion_runs.run_id)` | Parent pipeline run ID |
-| `app_id` | `INTEGER` | `FOREIGN KEY (apps.app_id)` | Target application dimension ID |
-| `source` | `VARCHAR(100)` | `NOT NULL` | Data source platform (`"Google Play Store"`, `"Apple App Store"`) |
-| `status` | `VARCHAR(50)` | `NOT NULL` | Target execution status (`"SUCCESS"`, `"EMPTY"`, `"FAILED"`) |
-| `fetched_count` | `INTEGER` | `DEFAULT 0` | Records fetched in this target run |
-| `inserted_count` | `INTEGER` | `DEFAULT 0` | New records inserted in this target run |
-| `skipped_count` | `INTEGER` | `DEFAULT 0` | Duplicate records skipped in this target run |
-| `started_at` | `DATETIME` | `NOT NULL` | Target execution start time |
-| `completed_at` | `DATETIME` | `NULLABLE` | Target execution completion time |
+| `target_id` | `INTEGER` | `PRIMARY KEY AUTOINCREMENT` | 目标执行记录主键 |
+| `run_id` | `INTEGER` | `FOREIGN KEY (ingestion_runs.run_id)` | 所属全局调度批次 ID |
+| `app_id` | `INTEGER` | `FOREIGN KEY (apps.app_id)` | 目标应用维度 ID |
+| `source` | `VARCHAR(100)` | `NOT NULL` | 采集数据源平台 (`"Google Play Store"`, `"Apple App Store"`) |
+| `status` | `VARCHAR(50)` | `NOT NULL` | 目标执行状态 (`"SUCCESS"`, `"EMPTY"`, `"FAILED"`) |
+| `fetched_count` | `INTEGER` | `DEFAULT 0` | 该目标本次抓取记录数 |
+| `inserted_count` | `INTEGER` | `DEFAULT 0` | 该目标本次新入库记录数 |
+| `skipped_count` | `INTEGER` | `DEFAULT 0` | 该目标本次跳过重复记录数 |
+| `started_at` | `DATETIME` | `NOT NULL` | 目标采集开始时间 |
+| `completed_at` | `DATETIME` | `NULLABLE` | 目标采集结束时间 |
 
 ---
 
-### 3.4 Table: `raw_reviews` (Untouched JSON Payload Storage)
-Stores raw, unparsed JSON string payloads directly as returned by source scrapers/APIs.
+### 3.4 Table: `raw_reviews` (Untouched JSON Payload Storage & Lineage)
+存储每次运行采集到的源端原始 JSON 字符串流水。**保留跨运行周期的完整观测历史**。
 
-| Column Name | Data Type | Constraints | Description |
+| 字段名 (Column) | 数据类型 (Type) | 约束 (Constraints) | 业务描述 (Description) |
 | :--- | :--- | :--- | :--- |
-| `raw_id` | `INTEGER` | `PRIMARY KEY AUTOINCREMENT` | Raw payload record identifier |
-| `target_id` | `INTEGER` | `FOREIGN KEY (run_targets.target_id)` | Source run target execution ID |
-| `review_id` | `VARCHAR(255)` | `UNIQUE NOT NULL` | Source review unique identifier |
-| `raw_json` | `TEXT` | `NOT NULL` | Complete raw JSON payload string |
-| `retrieved_at` | `DATETIME` | `NOT NULL` | Ingestion fetch timestamp |
+| `raw_id` | `INTEGER` | `PRIMARY KEY AUTOINCREMENT` | 原始观测流水主键 |
+| `target_id` | `INTEGER` | `FOREIGN KEY (run_targets.target_id)` | 所属目标级采集执行 ID |
+| `review_id` | `VARCHAR(255)` | `NOT NULL` | 源平台评论唯一标识字符串（非表级唯一，保留多轮观测历史） |
+| `raw_json` | `TEXT` | `NOT NULL` | 100% 原始未失真的 JSON Payload 文本 |
+| `retrieved_at` | `DATETIME` | `NOT NULL` | 观测采集时间戳 |
 
 ---
 
 ### 3.5 Table: `normalized_reviews` (Cleaned Standard Review Content)
-Stores cleansed, validated, and normalized review records for downstream analytics and sentiment modeling.
+存储经过清洗、校验、格式化后的规范评论记录，供下游情感分析与建模使用。**基于 `(source, review_id)` 保证全局规范唯一**。
 
-| Column Name | Data Type | Constraints | Description |
+| 字段名 (Column) | 数据类型 (Type) | 约束 (Constraints) | 业务描述 (Description) |
 | :--- | :--- | :--- | :--- |
-| `review_id_pk` | `INTEGER` | `PRIMARY KEY AUTOINCREMENT` | Normalized review record primary key |
-| `review_id` | `VARCHAR(255)` | `UNIQUE NOT NULL` | Source review unique identifier |
-| `raw_id` | `INTEGER` | `FOREIGN KEY (raw_reviews.raw_id)` | Link to raw JSON payload record |
-| `app_id` | `INTEGER` | `FOREIGN KEY (apps.app_id)` | Application dimension foreign key |
-| `author` | `VARCHAR(255)` | `NOT NULL` | Cleaned review author name |
-| `rating` | `INTEGER` | `NOT NULL` | Standardized 1-5 integer rating |
-| `title` | `VARCHAR(255)` | `DEFAULT ''` | Review title (empty for Google Play) |
-| `content` | `TEXT` | `NOT NULL` | Cleansed review body text |
-| `review_time` | `DATETIME` | `NULLABLE` | Genuine review publication timestamp |
-| `retrieved_at` | `DATETIME` | `NOT NULL` | Pipeline execution timestamp |
-| `app_version` | `VARCHAR(100)` | `DEFAULT ''` | Application version string |
-| `verification_url` | `TEXT` | `DEFAULT ''` | Real-world review verification URL |
-| `created_at` | `DATETIME` | `DEFAULT CURRENT_TIMESTAMP` | Database insertion timestamp |
+| `review_id_pk` | `INTEGER` | `PRIMARY KEY AUTOINCREMENT` | 规范评论代理主键 |
+| `source` | `VARCHAR(100)` | `NOT NULL` | 来源平台 (`"Google Play Store"`, `"Apple App Store"`)，参与复合唯一约束 |
+| `review_id` | `VARCHAR(255)` | `NOT NULL` | 源平台评论标识符，参与复合唯一约束 |
+| `raw_id` | `INTEGER` | `FOREIGN KEY (raw_reviews.raw_id)` | 首次观察到该评论时的原始 Payload 记录外键 |
+| `app_id` | `INTEGER` | `FOREIGN KEY (apps.app_id)` | 关联的应用维度外键 |
+| `author` | `VARCHAR(255)` | `NOT NULL` | 清洗后的评论作者名称 |
+| `rating` | `INTEGER` | `NOT NULL` | 规范化的 1-5 整数星级评分 |
+| `title` | `VARCHAR(255)` | `DEFAULT ''` | 评论标题 (Google Play 默认为空字符串) |
+| `content` | `TEXT` | `NOT NULL` | 清洗后的评论正文文本 |
+| `review_time` | `DATETIME` | `NULLABLE` | 真实的评论公开发布时间 |
+| `retrieved_at` | `DATETIME` | `NOT NULL` | 首次入库采集时间戳 |
+| `app_version` | `VARCHAR(100)` | `DEFAULT ''` | 评论提交时的应用版本号 |
+| `verification_url` | `TEXT` | `DEFAULT ''` | 评论真实性核查与来源页面 URL |
+| `created_at` | `DATETIME` | `DEFAULT CURRENT_TIMESTAMP` | 数据库入库记录时间 |
+
+> **规范唯一性约束**: `UNIQUE(source, review_id)`
 
 ---
 
 ### 3.6 Table: `collection_errors` (Audit Log for Non-SUCCESS Execution)
-Preserves detailed error messages, stack trace snippets, and empty feed warnings for auditing.
+存储抓取失败、网络超时或空结果的异常诊断记录。
 
-| Column Name | Data Type | Constraints | Description |
+| 字段名 (Column) | 数据类型 (Type) | 约束 (Constraints) | 业务描述 (Description) |
 | :--- | :--- | :--- | :--- |
-| `error_id` | `INTEGER` | `PRIMARY KEY AUTOINCREMENT` | Error log identifier |
-| `run_id` | `INTEGER` | `FOREIGN KEY (ingestion_runs.run_id)` | Pipeline run ID |
-| `target_id` | `INTEGER` | `FOREIGN KEY (run_targets.target_id)` | Specific target execution ID |
-| `source` | `VARCHAR(100)` | `NOT NULL` | Data source platform name |
-| `app_name` | `VARCHAR(100)` | `NOT NULL` | Target app name |
-| `status` | `VARCHAR(50)` | `NOT NULL` | Failure mode (`"EMPTY"`, `"FAILED"`) |
-| `error_details` | `TEXT` | `NOT NULL` | Error traceback or empty feed diagnostic message |
-| `logged_at` | `DATETIME` | `DEFAULT CURRENT_TIMESTAMP` | Error logging timestamp |
+| `error_id` | `INTEGER` | `PRIMARY KEY AUTOINCREMENT` | 异常日志主键 |
+| `run_id` | `INTEGER` | `FOREIGN KEY (ingestion_runs.run_id)` | 关联的调度批次 ID |
+| `target_id` | `INTEGER` | `FOREIGN KEY (run_targets.target_id)` | 关联的目标执行 ID |
+| `source` | `VARCHAR(100)` | `NOT NULL` | 数据源平台名称 |
+| `app_name` | `VARCHAR(100)` | `NOT NULL` | 目标应用名称 |
+| `status` | `VARCHAR(50)` | `NOT NULL` | 异常类型 (`"EMPTY"`, `"FAILED"`) |
+| `error_details` | `TEXT` | `NOT NULL` | 详细异常堆栈或诊断消息 |
+| `logged_at` | `DATETIME` | `DEFAULT CURRENT_TIMESTAMP` | 异常记录时间戳 |
 
 ---
 
 ## 4. Indexing & Uniqueness Strategy (索引与唯一性策略)
 
-To guarantee high-throughput query performance and persistent deduplication, the following indexes are declared:
+```sql
+-- 1. 规范化评论表的复合唯一索引 (保证跨平台 ID 独立且同平台唯一)
+CREATE UNIQUE INDEX IF NOT EXISTS idx_normalized_reviews_source_rev_id 
+ON normalized_reviews(source, review_id);
 
-1. `idx_raw_reviews_review_id`: `CREATE UNIQUE INDEX IF NOT EXISTS idx_raw_reviews_review_id ON raw_reviews(review_id);`
-2. `idx_normalized_reviews_review_id`: `CREATE UNIQUE INDEX IF NOT EXISTS idx_normalized_reviews_review_id ON normalized_reviews(review_id);`
-3. `idx_normalized_reviews_app_id`: `CREATE INDEX IF NOT EXISTS idx_normalized_reviews_app_id ON normalized_reviews(app_id);`
-4. `idx_run_targets_run_id`: `CREATE INDEX IF NOT EXISTS idx_run_targets_run_id ON run_targets(run_id);`
-5. `idx_collection_errors_run_id`: `CREATE INDEX IF NOT EXISTS idx_collection_errors_run_id ON collection_errors(run_id);`
+-- 2. 原始观测流水表的高效检索索引 (非唯一索引，支持多轮观测回溯)
+CREATE INDEX IF NOT EXISTS idx_raw_reviews_review_id 
+ON raw_reviews(review_id);
+
+CREATE INDEX IF NOT EXISTS idx_raw_reviews_target_id 
+ON raw_reviews(target_id);
+
+-- 3. 应用外键检索与调度查询索引
+CREATE INDEX IF NOT EXISTS idx_normalized_reviews_app_id 
+ON normalized_reviews(app_id);
+
+CREATE INDEX IF NOT EXISTS idx_run_targets_run_id 
+ON run_targets(run_id);
+
+CREATE INDEX IF NOT EXISTS idx_collection_errors_run_id 
+ON collection_errors(run_id);
+```
+
+---
+
+## 5. 数据血缘、重复观测策略与设计权衡 (Lineage & Deduplication Trade-offs)
+
+针对重复采集（同一条评论在后续多次调度轮询中被再次返回）的处理，本架构做出了如下明确设计权衡：
+
+1. **原始数据层 (`raw_reviews`) —— 保留完整多轮观测流水**：
+   - 目标：确保数据采集的完全可追溯性与血缘审计（Lineage & Auditability）。
+   - 行为：每次运行（`target_id`）抓取到的 raw JSON 均落盘并记录 `retrieved_at`。这使得系统能够分析评论的在线生命周期、更新频率以及采集系统的覆盖情况。
+2. **规范业务层 (`normalized_reviews`) —— 严格规范唯一去重**：
+   - 目标：为下游情感模型、统计分析提供干净、幂等、无重复的规范数据集。
+   - 行为：入库时通过 `(source, review_id)` 进行匹配检查。若已存在，则跳过本次规范写入，并在当前 `run_targets` 和 `ingestion_runs` 中累加 `skipped_count`；新记录入库时外键 `raw_id` 关联其首次观测的原始记录。

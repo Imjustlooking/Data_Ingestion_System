@@ -17,7 +17,7 @@ Based on feasibility testing and strategic review, candidate review sources are 
 | Tier / 分级 | Data Source / 数据源 | Suitability / 适用性 | Core Attributes / 核心字段 | Strategic Assessment & Decision |
 | :--- | :--- | :--- | :--- | :--- |
 | **Primary Core (初始主数据源)** | **Google Play Store** | High / 极高 | `review_id`, `author`, `rating`, `content`, `time`, `appVersion`, `raw_payload` | **Initial Primary Source**: Designated as the initial primary automated data source for production ingestion pipeline. High protocol stability, deterministic ID uniqueness, rich app version metadata. |
-| **Secondary Stream (副数据源)** | **Apple App Store** | High / 极高 | `review_id`, `author`, `rating`, `title`, `content`, `time`, `raw_payload` | **Secondary Stream**: Retained as a separate secondary stream to harvest iOS feedback. Strictly 100% real data without any synthetic baseline fallback data. |
+| **Secondary Stream (副数据源)** | **Apple App Store** | High / 极高 | `review_id`, `author`, `rating`, `title`, `content`, `time`, `raw_payload` | **Secondary Stream**: Retained as a separate secondary stream to harvest platform-specific iOS user feedback with structured error logging on empty or failed responses. |
 | **Secondary (二级对比源)** | **Steam Reviews** | Medium / 中等 | `review_id`, `author`, `recommendation`, `playtime`, `content` | **Secondary Benchmark**: Domain-specific (gaming). *Note: Binary recommendation field is used as a reference benchmark only and NOT as default training data for mobile app sentiment models.* |
 | **Secondary (二级对比源)** | **WordPress Plugins** | Medium / 中等 | `author`, `title`, `content`, `time` | **Secondary Benchmark**: Niche developer-tool focus; RSS feed availability. |
 
@@ -36,7 +36,7 @@ pip install -r requirements.txt
 ### Key Dependencies (`requirements.txt`)
 - `requests==2.34.2` — HTTP network ingestion with strict timeout parameters
 - `beautifulsoup4==4.15.0` — XML/HTML parser guardrails
-- `google-play-scraper==1.2.7` — Google Play Store API protocol wrapper
+- `google-play-scraper==1.2.7` — Google Play Store third-party collection library wrapper
 - `lxml==6.1.1` — High-performance document parser
 - `python-docx==1.2.0` — Word report generation & export
 
@@ -61,7 +61,7 @@ python -m phase1.main --scrape
 python -m phase1.validation
 ```
 
-### 4.2 Phase 2 Relational Database Pipeline & 3-Case Ingestion Testing
+### 4.2 Phase 2 Relational Database Pipeline & Integration Testing
 ```bash
 # Initialize Phase 2 relational database schema (6 tables)
 python -m phase2.main --init-db
@@ -72,7 +72,10 @@ python -m phase2.main --run
 # Run SQL data health inspection queries and diagnostic report
 python -m phase2.main --health-check
 
-# Execute Phase 2 3-case incremental ingestion tests (Initial, Repeat, Incremental) & print reconciliation matrix
+# Run 2-App controlled database integration test (Initial Load, Immediate Repeat, Simulated Partial-Overlap)
+python -m phase2.main --test-2apps
+
+# Execute 5-App 3-case incremental ingestion tests & print reconciliation matrix
 python -m phase2.main --test-cases
 ```
 
@@ -88,7 +91,7 @@ python -m unittest discover -s tests
 
 ```
 ├── docs/                                # Formal Engineering & Database Design Specs
-│   └── phase2_database_design.md        # 6-table ER diagram, table definitions & Data Dictionary
+│   └── phase2_database_design.md        # 6-table ER diagram, table definitions & Data Dictionary (v1.1)
 │
 ├── phase1/                              # Phase 1 Source Selection & Benchmark Module
 │   ├── scrapers.py                      # Candidate scrapers & connectivity checkers
@@ -100,7 +103,7 @@ python -m unittest discover -s tests
 │   ├── cleaner.py                       # Automated text cleaning, rating & timestamp normalizer
 │   ├── db.py                            # 6-table SQLite DB Manager, transaction loader & SQL health checker
 │   ├── scrapers.py                      # Production Google Play & Apple App connectors (raw_payload preserved)
-│   ├── pipeline.py                      # Integrated ingestion pipeline & 3-case incremental reconciliation
+│   ├── pipeline.py                      # Integrated ingestion pipeline & controlled integration testing
 │   └── main.py                          # Phase 2 CLI entry point
 │
 ├── datasets/                            # Persistent SQLite Database & Output Datasets
@@ -113,7 +116,7 @@ python -m unittest discover -s tests
 │   └── apple_vs_play_validation_report_YYYYMMDD.md # Date-stamped English benchmark selection report
 │
 └── tests/                               # Unit tests with 100% offline I/O mocks
-    ├── test_phase2.py                   # Phase 2 DB, cleaner, & 3-case tests
+    ├── test_phase2.py                   # Phase 2 DB, cleaner, 2-App & multi-case tests
     ├── test_validation.py               # Phase 1 validation pipeline tests
     └── test_scraper.py                  # Phase 1 scraper unit tests
 ```
@@ -125,17 +128,17 @@ python -m unittest discover -s tests
 Based on the quantitative results from controlled validation tests across 5 major cross-platform applications (Slack, Spotify, Zoom, Microsoft Teams, WhatsApp), the final ingestion pipeline strategy is decided as follows:
 
 ### 6.1 Primary Source Selection: **Google Play Store**
-- **Endpoint Reliability**: Highly stable protocol. While the Apple App Store RSS JSON endpoints experience entry restrictions under specific regions, the Google Play scraper maintained a **100% connectivity success rate** delivering structured real reviews across all target apps.
+- **Endpoint Reliability**: Highly stable protocol. While the Apple App Store RSS JSON endpoints experience regional restrictions, Google Play scraper maintained a **100% connectivity success rate** delivering structured real reviews across target apps.
 - **Metadata Integrity**: Google Play Store reviews provide native second-level timestamps (`at` datetime payload) and robust app version mapping (`appVersion`).
-- **Idempotency**: Google Play `reviewId` is a globally unique static string. Controlled short-window collection testing confirmed **100% duplicate record skipping** during polling deduplication.
+- **Idempotency**: Controlled short-window collection testing confirmed **100% duplicate record skipping** during immediate consecutive polling. Canonical deduplication is enforced at the database level using `(source, review_id)`.
 
 ### 6.2 Secondary Ingestion Stream: **Apple App Store**
 - **Apple App Store**: Retained as a **Secondary Stream** to harvest platform-specific iOS user feedback. 
-- **Zero Synthetic Fallback Data**: The ingestion pipeline operates strictly on 100% real data. Baseline synthetic fallback data (`app_store_fb_...`) has been completely removed. Empty or failed fetches log exact error details to `collection_errors` / `ingestion_run_logs.json` while returning empty lists.
+- **Real-Data Audit Logging**: When fetch attempts fail or return empty feeds under specific regions, exact error details are recorded directly in `collection_errors` and `ingestion_run_logs.json` without injecting unverified records.
 
 ### 6.3 Phase 2 Database Ingestion Infrastructure
 Phase 2 establishes a formal 6-table relational database model (`data_ingestion.db`) featuring:
-1. **Full Execution Visibility**: Every run (SUCCESS, EMPTY, PARTIAL, FAILED) is recorded in `ingestion_runs` and `collection_errors`.
-2. **Raw Data Preservation**: `raw_reviews` stores untouched raw JSON payloads in `raw_json` for zero-loss feature engineering.
-3. **Database-Backed Persistent Deduplication**: Unique constraint `UNIQUE(review_id)` on `normalized_reviews` ensures idempotent loading.
-4. **3-Case Ingestion & Reconciliation**: Verifies initial loading, immediate repeat duplicate skipping, and incremental loading containing new and existing reviews.
+1. **Full Execution Visibility**: Every run (SUCCESS, EMPTY, PARTIAL, FAILED) is recorded in `ingestion_runs`, `run_targets`, and `collection_errors`.
+2. **Raw Data Preservation & Lineage**: `raw_reviews` stores untouched raw JSON payloads across runs for zero-loss feature engineering and full auditability.
+3. **Canonical Composite Deduplication**: Composite unique constraint `UNIQUE(source, review_id)` on `normalized_reviews` ensures cross-platform idempotent loading.
+4. **Controlled Integration Testing**: Verifies initial load, immediate repeat run (short-window idempotency), and incremental run with new and existing reviews.

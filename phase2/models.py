@@ -56,7 +56,8 @@ class RunTargetLog:
 @dataclass
 class RawReviewRecord:
     """
-    原生 Payload 数据模型 (Untouched JSON Payload DTO - Table: raw_reviews)
+    原生 Payload 观测数据模型 (Untouched JSON Payload DTO - Table: raw_reviews)
+    支持多轮观测流水保存 (Preserves multi-run observation history across executions)
     """
     target_id: int
     review_id: str
@@ -69,14 +70,16 @@ class RawReviewRecord:
 class ReviewRecord:
     """
     标准化评论数据模型 (Normalized Clean Review DTO - Table: normalized_reviews)
+    基于 (source, review_id) 建立规范复合唯一约束 (Enforces canonical composite uniqueness on source + review_id)
     """
     review_id: str
     product_name: str
-    store: str
+    source: str  # 来源数据源平台 (如 "Google Play Store", "Apple App Store") / Source platform
     author: str
     rating: int
     content: str
     raw_payload: str  # 100% 保留未失真的源 JSON 原生字符串 / 100% preserved raw JSON string
+    store: Optional[str] = None  # 向后兼容别名 / Backward compatibility alias
     title: Optional[str] = ""
     time: Optional[str] = None  # 真实评论发布时间 / Genuine review publication timestamp
     retrieved_at: Optional[str] = None  # Pipeline 系统采集时刻 / Pipeline collection execution timestamp

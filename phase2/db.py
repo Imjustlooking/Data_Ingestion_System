@@ -11,22 +11,32 @@ from phase2.models import (
 )
 
 
+from contextlib import contextmanager
+
+
 class DatabaseManager:
     """
     第二阶段 6 表正规化关系型数据库管理类 (Phase 2 6-Table Relational Database Manager)
-    负责 Schema 建表、应用维度注册、全局与目标粒度运行追踪、原始与清洗数据事务写入及健康诊断。
+    负责 Schema 建表、应用维度注册、全局与目标粒度运行追踪、原始多轮观测流水与规范清洗数据事务写入及健康诊断。
     """
 
     def __init__(self, db_path: str = "datasets/data_ingestion.db"):
         self.db_path = os.path.abspath(db_path)
         os.makedirs(os.path.dirname(self.db_path), exist_ok=True)
 
-    def get_connection(self) -> sqlite3.Connection:
-        """获取 SQLite 数据库连接对象，开启外键约束"""
+    @contextmanager
+    def get_connection(self):
+        """
+        获取 SQLite 数据库连接上下文管理器，开启外键约束并在退出上下文时自动安全关闭。
+        Get SQLite database connection context manager with foreign keys enabled and auto-closing.
+        """
         conn = sqlite3.connect(self.db_path)
         conn.execute("PRAGMA foreign_keys = ON;")
         conn.row_factory = sqlite3.Row
-        return conn
+        try:
+            yield conn
+        finally:
+            conn.close()
 
     def init_db(self) -> None:
         """
@@ -87,23 +97,24 @@ class DatabaseManager:
                 );
             """)
 
-            # 4. 原生 Payload 存储表 (raw_reviews)
+            # 4. 原生 Payload 多轮观测流水表 (raw_reviews - Full Observation History)
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS raw_reviews (
                     raw_id INTEGER PRIMARY KEY AUTOINCREMENT,
                     target_id INTEGER,
-                    review_id VARCHAR(255) UNIQUE NOT NULL,
+                    review_id VARCHAR(255) NOT NULL,
                     raw_json TEXT NOT NULL,
                     retrieved_at DATETIME NOT NULL,
                     FOREIGN KEY (target_id) REFERENCES run_targets (target_id) ON DELETE SET NULL
                 );
             """)
 
-            # 5. 标准化清洗评论数据表 (normalized_reviews)
+            # 5. 标准化清洗评论数据表 (normalized_reviews - Canonical Composite Uniqueness)
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS normalized_reviews (
                     review_id_pk INTEGER PRIMARY KEY AUTOINCREMENT,
-                    review_id VARCHAR(255) UNIQUE NOT NULL,
+                    source VARCHAR(100) NOT NULL,
+                    review_id VARCHAR(255) NOT NULL,
                     raw_id INTEGER,
                     app_id INTEGER NOT NULL,
                     author VARCHAR(255),
@@ -115,6 +126,7 @@ class DatabaseManager:
                     app_version VARCHAR(100) DEFAULT '',
                     verification_url TEXT DEFAULT '',
                     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    CONSTRAINT uq_source_review UNIQUE (source, review_id),
                     FOREIGN KEY (raw_id) REFERENCES raw_reviews (raw_id) ON DELETE SET NULL,
                     FOREIGN KEY (app_id) REFERENCES apps (app_id) ON DELETE CASCADE
                 );
@@ -135,9 +147,10 @@ class DatabaseManager:
                 );
             """)
 
-            # 索引建立以保证高吞吐查询与持久化去重 (Indexes declaration)
-            cursor.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_raw_reviews_review_id ON raw_reviews(review_id);")
-            cursor.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_normalized_reviews_review_id ON normalized_reviews(review_id);")
+            # 索引建立以保证高吞吐查询与持久化复合去重 (Indexes declaration)
+            cursor.execute("CREATE INDEX IF NOT EXISTS idx_raw_reviews_review_id ON raw_reviews(review_id);")
+            cursor.execute("CREATE INDEX IF NOT EXISTS idx_raw_reviews_target_id ON raw_reviews(target_id);")
+            cursor.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_normalized_reviews_source_rev_id ON normalized_reviews(source, review_id);")
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_normalized_reviews_app_id ON normalized_reviews(app_id);")
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_run_targets_run_id ON run_targets(run_id);")
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_collection_errors_run_id ON collection_errors(run_id);")
@@ -165,6 +178,7 @@ class DatabaseManager:
                 CREATE VIEW IF NOT EXISTS reviews AS
                 SELECT 
                     n.review_id_pk AS id,
+                    n.source,
                     n.review_id,
                     n.app_id AS product_id,
                     n.author,
@@ -316,8 +330,9 @@ class DatabaseManager:
 
     def insert_reviews_transaction(self, app_id_or_product_id: int, reviews: List[Dict[str, Any]], target_id: Optional[int] = None) -> Tuple[int, int]:
         """
-        双表同步数据事务写入 (raw_reviews + normalized_reviews)，使用 UNIQUE 索引保证去重，返回 (inserted_count, skipped_count)。
-        Dual-table transaction loader inserting raw & normalized review records with UNIQUE deduplication.
+        双表数据事务写入 (raw_reviews 多轮观测流水 + normalized_reviews 规范表)。
+        使用 (source, review_id) 复合唯一性进行业务去重，返回 (inserted_count, skipped_count)。
+        Dual-table transaction loader inserting raw observation records & canonical normalized reviews with composite uniqueness (source, review_id).
         """
         inserted_count = 0
         skipped_count = 0
@@ -329,11 +344,7 @@ class DatabaseManager:
                 if not review_id:
                     continue
 
-                # 查询 normalized_reviews 中是否已存在 review_id
-                cursor.execute("SELECT review_id_pk FROM normalized_reviews WHERE review_id = ?", (review_id,))
-                if cursor.fetchone():
-                    skipped_count += 1
-                    continue
+                source = r.get("source") or r.get("store") or "Unknown"
 
                 raw_payload_str = r.get("raw_payload", "{}")
                 if isinstance(raw_payload_str, dict):
@@ -341,21 +352,31 @@ class DatabaseManager:
 
                 retrieved_at = r.get("retrieved_at", datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
 
-                try:
-                    # 1. 插入 raw_reviews 表
-                    cursor.execute("""
-                        INSERT INTO raw_reviews (target_id, review_id, raw_json, retrieved_at)
-                        VALUES (?, ?, ?, ?)
-                    """, (target_id, review_id, raw_payload_str, retrieved_at))
-                    raw_id = cursor.lastrowid
+                # 1. 每次抓取到的观测记录均写入 raw_reviews 表，完整保留多轮观测流水
+                # 1. Always record the raw observation into raw_reviews, preserving multi-run observation history
+                cursor.execute("""
+                    INSERT INTO raw_reviews (target_id, review_id, raw_json, retrieved_at)
+                    VALUES (?, ?, ?, ?)
+                """, (target_id, review_id, raw_payload_str, retrieved_at))
+                raw_id = cursor.lastrowid
 
-                    # 2. 插入 normalized_reviews 表
+                # 2. 基于 (source, review_id) 检查 normalized_reviews 中是否已存在相同规范评论
+                # 2. Check if (source, review_id) already exists in canonical normalized_reviews table
+                cursor.execute("SELECT review_id_pk FROM normalized_reviews WHERE source = ? AND review_id = ?", (source, review_id))
+                if cursor.fetchone():
+                    skipped_count += 1
+                    continue
+
+                try:
+                    # 3. 插入 normalized_reviews 表
+                    # 3. Insert into normalized_reviews canonical table
                     cursor.execute("""
                         INSERT INTO normalized_reviews (
-                            review_id, raw_id, app_id, author, rating, title, content,
+                            source, review_id, raw_id, app_id, author, rating, title, content,
                             time, retrieved_at, app_version, verification_url
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """, (
+                        source,
                         review_id,
                         raw_id,
                         app_id_or_product_id,
@@ -434,9 +455,9 @@ class DatabaseManager:
                 "total_ingestion_runs": runs_cnt,
                 "run_targets_count": targets_cnt,
                 "collection_errors_count": errors_cnt,
-                "missing_publication_times": missing_row["missing_times"] if missing_row else 0,
-                "missing_app_versions": missing_row["missing_versions"] if missing_row else 0,
-                "missing_titles": missing_row["missing_titles"] if missing_row else 0,
+                "missing_publication_times": (missing_row["missing_times"] if missing_row and missing_row["missing_times"] is not None else 0),
+                "missing_app_versions": (missing_row["missing_versions"] if missing_row and missing_row["missing_versions"] is not None else 0),
+                "missing_titles": (missing_row["missing_titles"] if missing_row and missing_row["missing_titles"] is not None else 0),
                 "avg_text_length_chars": avg_text_length,
                 "rating_distribution": rating_dist,
                 "ingestion_runs_summary": runs_status

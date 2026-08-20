@@ -49,6 +49,7 @@ def fetch_google_play_reviews(app_name: str, package_id: str, count: int = 100) 
             review_dict = {
                 "review_id": review_id,
                 "product_name": app_name,
+                "source": "Google Play Store",
                 "store": "Google Play Store",
                 "author": author,
                 "rating": rating,
@@ -76,8 +77,8 @@ def fetch_google_play_reviews(app_name: str, package_id: str, count: int = 100) 
 
 def fetch_apple_app_store_reviews(app_name: str, app_id: str) -> Tuple[List[Dict[str, Any]], str, Optional[str]]:
     """
-    使用 iTunes RSS API 抓取 Apple App Store 评论，保留 raw_payload，绝不插入任何合成伪数据。
-    Fetch Apple App Store reviews via iTunes RSS API, preserving raw_payload and zero synthetic fallbacks.
+    使用 iTunes RSS API 抓取 Apple App Store 评论，保留 raw_payload，记录真实响应数据与异常。
+    Fetch Apple App Store reviews via iTunes RSS API, preserving raw_payload and logging errors on empty feeds.
     
     :param app_name: 应用名称 / Application name
     :param app_id: Apple App Store 唯一标识符 / App ID
@@ -114,6 +115,7 @@ def fetch_apple_app_store_reviews(app_name: str, app_id: str) -> Tuple[List[Dict
                 review_dict = {
                     "review_id": review_id,
                     "product_name": app_name,
+                    "source": "Apple App Store",
                     "store": "Apple App Store",
                     "author": author,
                     "rating": rating,
