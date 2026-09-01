@@ -27,12 +27,17 @@ class IngestionRunLog:
     product_name: str = "All Apps"
     total_fetched: int = 0
     total_inserted: int = 0
+    total_updated: int = 0  # 变更更新数 / Total modified records updated
     total_skipped: int = 0
     total_failed: int = 0
     started_at: Optional[str] = None
     completed_at: Optional[str] = None
     triggered_by: str = "CLI"
     error_details: Optional[str] = None
+    records_fetched: int = 0
+    records_inserted: int = 0
+    records_updated: int = 0  # 变更更新数别名 / Alias for updated records
+    records_skipped: int = 0
     run_id: Optional[int] = None
 
 
@@ -47,6 +52,7 @@ class RunTargetLog:
     status: str  # "SUCCESS", "EMPTY", "FAILED"
     fetched_count: int = 0
     inserted_count: int = 0
+    updated_count: int = 0  # 变更更新数 / Number of modified reviews updated
     skipped_count: int = 0
     started_at: Optional[str] = None
     completed_at: Optional[str] = None
@@ -70,7 +76,8 @@ class RawReviewRecord:
 class ReviewRecord:
     """
     标准化评论数据模型 (Normalized Clean Review DTO - Table: normalized_reviews)
-    基于 (source, review_id) 建立规范复合唯一约束 (Enforces canonical composite uniqueness on source + review_id)
+    基于 (app_id, source, review_id) 建立 Target 作用域规范复合唯一约束
+    (Enforces target-scoped canonical composite uniqueness on app_id + source + review_id)
     """
     review_id: str
     product_name: str
@@ -85,6 +92,7 @@ class ReviewRecord:
     retrieved_at: Optional[str] = None  # Pipeline 系统采集时刻 / Pipeline collection execution timestamp
     app_version: Optional[str] = ""
     verification_url: Optional[str] = ""
+    updated_at: Optional[str] = None  # 规范记录最后变更更新时间 / Timestamp of last in-place update
     app_id: Optional[int] = None
     raw_id: Optional[int] = None
     review_id_pk: Optional[int] = None

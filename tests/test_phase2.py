@@ -22,7 +22,8 @@ from phase2.pipeline import IngestionPipeline, TWO_APP_CONTROLLED_TARGETS
 class TestPhase2PipelineAndDatabase(unittest.TestCase):
     """
     第二阶段 100% 离线单元测试套件 (Phase 2 Offline Unit Test Suite)
-    测试清洗器、6 表 Schema、(source, review_id) 复合去重、多轮 raw 观测流水留存、健康度诊断与双应用受控集成测试。
+    测试清洗器、6 表 Schema、(app_id, source, review_id) Target复合去重、评论变更原地更新、多轮 raw 观测流水留存、健康度诊断与受控集成测试。
+    Test cleaner, 6-table schema, target-scoped uniqueness, in-place review update, raw observation lineage, and controlled tests.
     """
 
     def setUp(self):
@@ -66,11 +67,11 @@ class TestPhase2PipelineAndDatabase(unittest.TestCase):
         self.assertFalse(is_val2)
 
     # ====================================================
-    # 2. Database 6 表 Schema 建表与复合去重、Raw 多轮观测测试
+    # 2. Database 6 表 Schema 建表、Target 唯一性、变更更新与 Raw 多轮观测测试
     # ====================================================
     def test_database_canonical_composite_uniqueness(self):
         """
-        测试 (source, review_id) 复合唯一性：
+        测试 (app_id, source, review_id) 复合唯一性：
         1. 允许相同 review_id 在不同 source (Google Play vs Apple) 下各自独立写入；
         2. 相同 source 下的重复 review_id 被精准拦截并跳过。
         """
@@ -94,8 +95,9 @@ class TestPhase2PipelineAndDatabase(unittest.TestCase):
             }
         ]
 
-        ins1, skip1 = self.db.insert_reviews_transaction(app_id, gp_batch)
+        ins1, upd1, skip1 = self.db.insert_reviews_transaction(app_id, gp_batch)
         self.assertEqual(ins1, 1)
+        self.assertEqual(upd1, 0)
         self.assertEqual(skip1, 0)
 
         # 批次 2: Apple App Store 下的同名 rev_001 (跨平台 ID 独立，应该成功写入)
@@ -115,13 +117,15 @@ class TestPhase2PipelineAndDatabase(unittest.TestCase):
             }
         ]
 
-        ins2, skip2 = self.db.insert_reviews_transaction(app_id, apple_batch)
+        ins2, upd2, skip2 = self.db.insert_reviews_transaction(app_id, apple_batch)
         self.assertEqual(ins2, 1)
+        self.assertEqual(upd2, 0)
         self.assertEqual(skip2, 0)
 
-        # 批次 3: 再次插入 Google Play 的 rev_001 (同源重复，应该跳过规范化插入)
-        ins3, skip3 = self.db.insert_reviews_transaction(app_id, gp_batch)
+        # 批次 3: 再次插入 Google Play 的 rev_001 (同源重复且未变更，应该跳过规范化插入)
+        ins3, upd3, skip3 = self.db.insert_reviews_transaction(app_id, gp_batch)
         self.assertEqual(ins3, 0)
+        self.assertEqual(upd3, 0)
         self.assertEqual(skip3, 1)
 
         # 验证 normalized_reviews 表中刚好有 2 条记录 (GP rev_001 与 Apple rev_001)
@@ -133,6 +137,111 @@ class TestPhase2PipelineAndDatabase(unittest.TestCase):
             # 验证 raw_reviews 记录了 3 次观测流水 (包含第 3 次重复抓取)
             cursor.execute("SELECT COUNT(*) AS cnt FROM raw_reviews WHERE review_id = 'rev_001'")
             self.assertEqual(cursor.fetchone()["cnt"], 3)
+
+    def test_database_review_modification_and_in_place_update(self):
+        """
+        响应 John 邮件要求：
+        测试已有评论发生内容/评分/版本修改时的处理策略 (In-place update + updated_at + Raw Lineage)
+        """
+        app_id = self.db.get_or_create_app("Slack", "Business")
+        
+        # 初始入库 (1星差评)
+        batch_v1 = [{
+            "review_id": "rev_edit_01",
+            "source": "Google Play Store",
+            "author": "Alice",
+            "rating": 1,
+            "title": "",
+            "content": "Terrible bug, crashing.",
+            "time": "2026-08-01 10:00:00",
+            "app_version": "1.0.0",
+            "raw_payload": '{"obs": 1, "rating": 1}'
+        }]
+        ins1, upd1, skip1 = self.db.insert_reviews_transaction(app_id, batch_v1)
+        self.assertEqual(ins1, 1)
+        self.assertEqual(upd1, 0)
+        self.assertEqual(skip1, 0)
+
+        # 未变更重复 (完全相同，判定为 skipped)
+        ins2, upd2, skip2 = self.db.insert_reviews_transaction(app_id, batch_v1)
+        self.assertEqual(ins2, 0)
+        self.assertEqual(upd2, 0)
+        self.assertEqual(skip2, 1)
+
+        # 变更到达 (用户修改为 5 星好评，内容更新)
+        batch_v2 = [{
+            "review_id": "rev_edit_01",
+            "source": "Google Play Store",
+            "author": "Alice",
+            "rating": 5,
+            "title": "",
+            "content": "Bug fixed, works great now!",
+            "time": "2026-08-02 12:00:00",
+            "app_version": "1.0.1",
+            "raw_payload": '{"obs": 3, "rating": 5}'
+        }]
+        ins3, upd3, skip3 = self.db.insert_reviews_transaction(app_id, batch_v2)
+        self.assertEqual(ins3, 0)
+        self.assertEqual(upd3, 1)
+        self.assertEqual(skip3, 0)
+
+        # 验证底层状态：
+        # 1. raw_reviews 保存全部 3 条观测记录
+        # 2. normalized_reviews 只有 1 条记录，评分更新为 5 星，updated_at 不为空，raw_id 指向最新记录
+        with self.db.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT COUNT(*) AS cnt FROM raw_reviews WHERE review_id = 'rev_edit_01'")
+            self.assertEqual(cursor.fetchone()["cnt"], 3)
+
+            cursor.execute("SELECT COUNT(*) AS cnt FROM normalized_reviews WHERE review_id = 'rev_edit_01'")
+            self.assertEqual(cursor.fetchone()["cnt"], 1)
+
+            cursor.execute("SELECT rating, content, app_version, updated_at, raw_id FROM normalized_reviews WHERE review_id = 'rev_edit_01'")
+            row = cursor.fetchone()
+            self.assertEqual(row["rating"], 5)
+            self.assertEqual(row["content"], "Bug fixed, works great now!")
+            self.assertEqual(row["app_version"], "1.0.1")
+            self.assertIsNotNone(row["updated_at"])
+
+    def test_database_target_scoped_canonical_uniqueness(self):
+        """
+        响应 John 邮件要求：
+        测试 Target 作用域唯一性：当不同应用 (Slack 与 Spotify) 出现相同 review_id 时，两者互不干扰独立入库。
+        """
+        slack_id = self.db.get_or_create_app("Slack", "Business")
+        spotify_id = self.db.get_or_create_app("Spotify", "Music")
+
+        shared_id = "shared_uuid_12345"
+        slack_batch = [{
+            "review_id": shared_id,
+            "source": "Google Play Store",
+            "author": "User A",
+            "rating": 4,
+            "content": "Slack review",
+            "raw_payload": "{}"
+        }]
+        spotify_batch = [{
+            "review_id": shared_id,
+            "source": "Google Play Store",
+            "author": "User B",
+            "rating": 5,
+            "content": "Spotify review",
+            "raw_payload": "{}"
+        }]
+
+        ins_slk, upd_slk, skip_slk = self.db.insert_reviews_transaction(slack_id, slack_batch)
+        ins_spt, upd_spt, skip_spt = self.db.insert_reviews_transaction(spotify_id, spotify_batch)
+
+        self.assertEqual(ins_slk, 1)
+        self.assertEqual(ins_spt, 1)
+
+        with self.db.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT app_id, review_id FROM normalized_reviews WHERE review_id = ?", (shared_id,))
+            rows = cursor.fetchall()
+            self.assertEqual(len(rows), 2)
+            app_ids = {r["app_id"] for r in rows}
+            self.assertEqual(app_ids, {slack_id, spotify_id})
 
     def test_database_raw_observation_lineage(self):
         """
@@ -154,8 +263,8 @@ class TestPhase2PipelineAndDatabase(unittest.TestCase):
 
         # 第一次观测
         self.db.insert_reviews_transaction(app_id, batch, target_id=target1_id)
-        self.db.complete_run_target(target1_id, "SUCCESS", 1, 1, 0)
-        self.db.complete_ingestion_run(run1_id, "SUCCESS", 1, 1, 0)
+        self.db.complete_run_target(target1_id, "SUCCESS", 1, 1, 0, updated=0)
+        self.db.complete_ingestion_run(run1_id, "SUCCESS", 1, 1, 0, 0, updated=0)
 
         # 第二次观测 (同一 review 在下一轮 run 再次出现)
         run2_id = self.db.start_ingestion_run("TEST_RUN_2")
@@ -163,8 +272,8 @@ class TestPhase2PipelineAndDatabase(unittest.TestCase):
         batch[0]["raw_payload"] = json.dumps({"obs": 2})
 
         self.db.insert_reviews_transaction(app_id, batch, target_id=target2_id)
-        self.db.complete_run_target(target2_id, "SUCCESS", 1, 0, 1)
-        self.db.complete_ingestion_run(run2_id, "SUCCESS", 1, 0, 1)
+        self.db.complete_run_target(target2_id, "SUCCESS", 1, 0, 1, updated=0)
+        self.db.complete_ingestion_run(run2_id, "SUCCESS", 1, 0, 1, 0, updated=0)
 
         with self.db.get_connection() as conn:
             cursor = conn.cursor()
@@ -199,7 +308,7 @@ class TestPhase2PipelineAndDatabase(unittest.TestCase):
         run_id = self.db.start_ingestion_run("TEST")
         target_id = self.db.start_run_target(run_id, app_id, "Google Play Store")
         self.db.log_collection_error(run_id, target_id, "Google Play Store", "Zoom", "EMPTY", "Empty result test")
-        self.db.complete_ingestion_run(run_id, "SUCCESS", 1, 1, 0)
+        self.db.complete_ingestion_run(run_id, "SUCCESS", 1, 1, 0, 0, updated=0)
 
         health = self.db.verify_data_health()
         self.assertEqual(health["total_reviews_in_db"], 1)
@@ -263,13 +372,12 @@ class TestPhase2PipelineAndDatabase(unittest.TestCase):
         self.assertIn("apple_p2_002", revs[0]["raw_payload"])
 
     # ====================================================
-    # 4. 双应用受控集成测试 (2-App 3-Stage Integration Test) 离线端到端测试
+    # 4. 双应用受控集成测试与评论变更受控测试 离线端到端测试
     # ====================================================
     @patch("phase2.pipeline.fetch_google_play_reviews")
     @patch("phase2.pipeline.fetch_apple_app_store_reviews")
     def test_two_app_controlled_integration_pipeline_offline(self, mock_apple, mock_play):
         """测试双应用三阶段受控集成测试与严格对账逻辑 (100% 离线 Mock)"""
-        # 为 Slack 和 Spotify 构造固定的 Mock 返回数据
         mock_play.side_effect = lambda app_name, pkg, count=100: (
             [
                 {
@@ -340,6 +448,19 @@ class TestPhase2PipelineAndDatabase(unittest.TestCase):
             cursor = conn.cursor()
             cursor.execute("SELECT COUNT(*) AS cnt FROM ingestion_runs")
             self.assertEqual(cursor.fetchone()["cnt"], 3)
+
+    def test_review_modification_controlled_test_offline(self):
+        """测试评论变更与 Target 作用域 4 阶段受控集成测试"""
+        pipeline = IngestionPipeline(self.test_db_path)
+        res = pipeline.run_review_modification_controlled_test()
+
+        self.assertEqual(res["pass1"]["inserted"], 1)
+        self.assertEqual(res["pass2"]["skipped"], 1)
+        self.assertEqual(res["pass3"]["updated"], 1)
+        self.assertEqual(res["pass4"]["inserted"], 2)
+        self.assertEqual(res["total_raw"], 5)
+        self.assertEqual(res["total_normalized"], 3)
+        self.assertEqual(res["modified_record"]["rating"], 5)
 
 
 if __name__ == "__main__":

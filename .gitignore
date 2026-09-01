@@ -135,3 +135,7 @@ cython_debug/
 # Local scratch directories
 scratch/
 
+# Test databases
+datasets/test_ingestion.db
+tests/test_phase2_temp_*.db
+

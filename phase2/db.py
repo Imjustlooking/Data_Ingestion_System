@@ -65,6 +65,7 @@ class DatabaseManager:
                     status VARCHAR(50) NOT NULL,
                     total_fetched INTEGER DEFAULT 0,
                     total_inserted INTEGER DEFAULT 0,
+                    total_updated INTEGER DEFAULT 0,
                     total_skipped INTEGER DEFAULT 0,
                     total_failed INTEGER DEFAULT 0,
                     started_at DATETIME NOT NULL,
@@ -74,6 +75,7 @@ class DatabaseManager:
                     product_name VARCHAR(100) DEFAULT 'All Apps',
                     records_fetched INTEGER DEFAULT 0,
                     records_inserted INTEGER DEFAULT 0,
+                    records_updated INTEGER DEFAULT 0,
                     records_skipped INTEGER DEFAULT 0,
                     error_details TEXT
                 );
@@ -89,6 +91,7 @@ class DatabaseManager:
                     status VARCHAR(50) NOT NULL,
                     fetched_count INTEGER DEFAULT 0,
                     inserted_count INTEGER DEFAULT 0,
+                    updated_count INTEGER DEFAULT 0,
                     skipped_count INTEGER DEFAULT 0,
                     started_at DATETIME NOT NULL,
                     completed_at DATETIME,
@@ -109,14 +112,14 @@ class DatabaseManager:
                 );
             """)
 
-            # 5. 标准化清洗评论数据表 (normalized_reviews - Canonical Composite Uniqueness)
+            # 5. 标准化清洗评论数据表 (normalized_reviews - Target-Scoped Canonical Uniqueness & Modification In-place Update)
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS normalized_reviews (
                     review_id_pk INTEGER PRIMARY KEY AUTOINCREMENT,
+                    app_id INTEGER NOT NULL,
                     source VARCHAR(100) NOT NULL,
                     review_id VARCHAR(255) NOT NULL,
                     raw_id INTEGER,
-                    app_id INTEGER NOT NULL,
                     author VARCHAR(255),
                     rating INTEGER NOT NULL,
                     title VARCHAR(255) DEFAULT '',
@@ -125,8 +128,9 @@ class DatabaseManager:
                     retrieved_at DATETIME NOT NULL,
                     app_version VARCHAR(100) DEFAULT '',
                     verification_url TEXT DEFAULT '',
+                    updated_at DATETIME,
                     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-                    CONSTRAINT uq_source_review UNIQUE (source, review_id),
+                    CONSTRAINT uq_app_source_review UNIQUE (app_id, source, review_id),
                     FOREIGN KEY (raw_id) REFERENCES raw_reviews (raw_id) ON DELETE SET NULL,
                     FOREIGN KEY (app_id) REFERENCES apps (app_id) ON DELETE CASCADE
                 );
@@ -166,22 +170,79 @@ class DatabaseManager:
                 cursor.execute("DROP TABLE raw_reviews;")
                 cursor.execute("ALTER TABLE raw_reviews_migrated RENAME TO raw_reviews;")
 
-            # 检查 normalized_reviews 是否需要热更新增加 source 字段并升级复合唯一约束
+            # 检查并平滑迁移 normalized_reviews 唯一性约束至 (app_id, source, review_id) Target 作用域
+            cursor.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='normalized_reviews';")
+            norm_tbl_row = cursor.fetchone()
+            if norm_tbl_row and ("uq_app_source_review" not in norm_tbl_row["sql"]):
+                cursor.execute("DROP VIEW IF EXISTS reviews;")
+                cursor.execute("""
+                    CREATE TABLE IF NOT EXISTS normalized_reviews_migrated (
+                        review_id_pk INTEGER PRIMARY KEY AUTOINCREMENT,
+                        app_id INTEGER NOT NULL,
+                        source VARCHAR(100) NOT NULL,
+                        review_id VARCHAR(255) NOT NULL,
+                        raw_id INTEGER,
+                        author VARCHAR(255),
+                        rating INTEGER NOT NULL,
+                        title VARCHAR(255) DEFAULT '',
+                        content TEXT NOT NULL,
+                        time DATETIME,
+                        retrieved_at DATETIME NOT NULL,
+                        app_version VARCHAR(100) DEFAULT '',
+                        verification_url TEXT DEFAULT '',
+                        updated_at DATETIME,
+                        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                        CONSTRAINT uq_app_source_review UNIQUE (app_id, source, review_id),
+                        FOREIGN KEY (raw_id) REFERENCES raw_reviews (raw_id) ON DELETE SET NULL,
+                        FOREIGN KEY (app_id) REFERENCES apps (app_id) ON DELETE CASCADE
+                    );
+                """)
+                cursor.execute("""
+                    INSERT OR IGNORE INTO normalized_reviews_migrated (
+                        review_id_pk, app_id, source, review_id, raw_id, author, rating, title,
+                        content, time, retrieved_at, app_version, verification_url, created_at
+                    )
+                    SELECT review_id_pk, app_id, source, review_id, raw_id, author, rating, title,
+                           content, time, retrieved_at, app_version, verification_url, created_at
+                    FROM normalized_reviews;
+                """)
+                cursor.execute("DROP TABLE normalized_reviews;")
+                cursor.execute("ALTER TABLE normalized_reviews_migrated RENAME TO normalized_reviews;")
+
+            # 检查 normalized_reviews 是否需要热更新增加 source 和 updated_at 字段
             cursor.execute("PRAGMA table_info(normalized_reviews);")
             norm_columns = [col["name"] for col in cursor.fetchall()]
             if norm_columns and "source" not in norm_columns:
                 cursor.execute("ALTER TABLE normalized_reviews ADD COLUMN source VARCHAR(100) DEFAULT 'Google Play Store';")
+            if norm_columns and "updated_at" not in norm_columns:
+                cursor.execute("ALTER TABLE normalized_reviews ADD COLUMN updated_at DATETIME DEFAULT NULL;")
+
+            # 检查 ingestion_runs 是否需要热更新增加 total_updated / records_updated 字段
+            cursor.execute("PRAGMA table_info(ingestion_runs);")
+            run_columns = [col["name"] for col in cursor.fetchall()]
+            if run_columns and "total_updated" not in run_columns:
+                cursor.execute("ALTER TABLE ingestion_runs ADD COLUMN total_updated INTEGER DEFAULT 0;")
+            if run_columns and "records_updated" not in run_columns:
+                cursor.execute("ALTER TABLE ingestion_runs ADD COLUMN records_updated INTEGER DEFAULT 0;")
+
+            # 检查 run_targets 是否需要热更新增加 updated_count 字段
+            cursor.execute("PRAGMA table_info(run_targets);")
+            target_columns = [col["name"] for col in cursor.fetchall()]
+            if target_columns and "updated_count" not in target_columns:
+                cursor.execute("ALTER TABLE run_targets ADD COLUMN updated_count INTEGER DEFAULT 0;")
 
             # 确保 raw_reviews 索引为非唯一索引 (Ensure raw_reviews index is non-unique for multi-run lineage)
             try:
                 cursor.execute("DROP INDEX IF EXISTS idx_raw_reviews_review_id;")
+                cursor.execute("DROP INDEX IF EXISTS idx_normalized_reviews_source_rev_id;")
+                cursor.execute("DROP INDEX IF EXISTS idx_normalized_reviews_review_id;")
             except Exception:
                 pass
 
-            # 索引建立以保证高吞吐查询与持久化复合去重 (Indexes declaration)
+            # 索引建立以保证高吞吐查询与 Target 粒度复合去重 (Indexes declaration)
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_raw_reviews_review_id ON raw_reviews(review_id);")
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_raw_reviews_target_id ON raw_reviews(target_id);")
-            cursor.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_normalized_reviews_source_rev_id ON normalized_reviews(source, review_id);")
+            cursor.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_normalized_reviews_app_source_rev_id ON normalized_reviews(app_id, source, review_id);")
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_normalized_reviews_app_id ON normalized_reviews(app_id);")
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_run_targets_run_id ON run_targets(run_id);")
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_collection_errors_run_id ON collection_errors(run_id);")
@@ -220,6 +281,7 @@ class DatabaseManager:
                     n.retrieved_at,
                     n.app_version,
                     n.verification_url,
+                    n.updated_at,
                     COALESCE(r.raw_json, '{}') AS raw_payload,
                     n.created_at
                 FROM normalized_reviews n
@@ -275,21 +337,21 @@ class DatabaseManager:
             conn.commit()
             return cursor.lastrowid
 
-    def complete_ingestion_run(self, run_id: int, status: str, fetched: int, inserted: int, skipped: int, failed: int = 0, error_details: str = None) -> None:
+    def complete_ingestion_run(self, run_id: int, status: str, fetched: int, inserted: int, skipped: int, failed: int = 0, updated: int = 0, error_details: str = None) -> None:
         """
-        完成并更新管道调度运行历史记录。
-        Complete and update global ingestion run log statistics.
+        完成并更新管道调度运行历史记录（含变更更新数）。
+        Complete and update global ingestion run log statistics including updated count.
         """
         completed = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         with self.get_connection() as conn:
             cursor = conn.cursor()
             cursor.execute("""
                 UPDATE ingestion_runs
-                SET status = ?, total_fetched = ?, total_inserted = ?, total_skipped = ?, total_failed = ?,
-                    records_fetched = ?, records_inserted = ?, records_skipped = ?,
+                SET status = ?, total_fetched = ?, total_inserted = ?, total_updated = ?, total_skipped = ?, total_failed = ?,
+                    records_fetched = ?, records_inserted = ?, records_updated = ?, records_skipped = ?,
                     completed_at = ?, error_details = ?
                 WHERE run_id = ?
-            """, (status, fetched, inserted, skipped, failed, fetched, inserted, skipped, completed, error_details, run_id))
+            """, (status, fetched, inserted, updated, skipped, failed, fetched, inserted, updated, skipped, completed, error_details, run_id))
             conn.commit()
 
     def record_run(self, run_log: IngestionRunLog) -> int:
@@ -300,7 +362,9 @@ class DatabaseManager:
                 run_log.records_fetched or run_log.total_fetched,
                 run_log.records_inserted or run_log.total_inserted,
                 run_log.records_skipped or run_log.total_skipped,
-                run_log.total_failed, run_log.error_details
+                run_log.total_failed,
+                run_log.records_updated or run_log.total_updated,
+                run_log.error_details
             )
             return run_log.run_id
         else:
@@ -310,7 +374,9 @@ class DatabaseManager:
                 run_log.records_fetched or run_log.total_fetched,
                 run_log.records_inserted or run_log.total_inserted,
                 run_log.records_skipped or run_log.total_skipped,
-                run_log.total_failed, run_log.error_details
+                run_log.total_failed,
+                run_log.records_updated or run_log.total_updated,
+                run_log.error_details
             )
             return rid
 
@@ -329,19 +395,19 @@ class DatabaseManager:
             conn.commit()
             return cursor.lastrowid
 
-    def complete_run_target(self, target_id: int, status: str, fetched: int, inserted: int, skipped: int) -> None:
+    def complete_run_target(self, target_id: int, status: str, fetched: int, inserted: int, skipped: int, updated: int = 0) -> None:
         """
-        更新完成目标粒度的调度执行结果。
-        Complete target execution status and statistics counts.
+        更新完成目标粒度的调度执行结果（含变更更新数）。
+        Complete target execution status and statistics counts including updated count.
         """
         completed = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         with self.get_connection() as conn:
             cursor = conn.cursor()
             cursor.execute("""
                 UPDATE run_targets
-                SET status = ?, fetched_count = ?, inserted_count = ?, skipped_count = ?, completed_at = ?
+                SET status = ?, fetched_count = ?, inserted_count = ?, updated_count = ?, skipped_count = ?, completed_at = ?
                 WHERE target_id = ?
-            """, (status, fetched, inserted, skipped, completed, target_id))
+            """, (status, fetched, inserted, updated, skipped, completed, target_id))
             conn.commit()
 
     def log_collection_error(self, run_id: int, target_id: Optional[int], source: str, app_name: str, status: str, error_details: str) -> int:
@@ -359,13 +425,22 @@ class DatabaseManager:
             conn.commit()
             return cursor.lastrowid
 
-    def insert_reviews_transaction(self, app_id_or_product_id: int, reviews: List[Dict[str, Any]], target_id: Optional[int] = None) -> Tuple[int, int]:
+    def insert_reviews_transaction(self, app_id_or_product_id: int, reviews: List[Dict[str, Any]], target_id: Optional[int] = None) -> Tuple[int, int, int]:
         """
-        双表数据事务写入 (raw_reviews 多轮观测流水 + normalized_reviews 规范表)。
-        使用 (source, review_id) 复合唯一性进行业务去重，返回 (inserted_count, skipped_count)。
-        Dual-table transaction loader inserting raw observation records & canonical normalized reviews with composite uniqueness (source, review_id).
+        双表数据事务写入与变更检测 (raw_reviews 多轮观测流水 + normalized_reviews 权威规范表)。
+        支持 Target 粒度复合唯一约束 (app_id, source, review_id)。
+        - 每次抓取 100% 写入 raw_reviews 记录观测流水；
+        - 若已有评论字段发生变更（评分、内容、标题、版本），执行原地更新并记录 updated_at；
+        - 若已有评论未发生变更，跳过更新计入 skipped_count；
+        - 若为新评论，插入 normalized_reviews 计入 inserted_count。
+        返回三元组: (inserted_count, updated_count, skipped_count)。
+        
+        Dual-table transaction loader inserting raw observations & canonical reviews.
+        Supports target-scoped uniqueness (app_id, source, review_id) and in-place modification updates.
+        Returns: (inserted_count, updated_count, skipped_count).
         """
         inserted_count = 0
+        updated_count = 0
         skipped_count = 0
 
         with self.get_connection() as conn:
@@ -391,34 +466,78 @@ class DatabaseManager:
                 """, (target_id, review_id, raw_payload_str, retrieved_at))
                 raw_id = cursor.lastrowid
 
-                # 2. 基于 (source, review_id) 检查 normalized_reviews 中是否已存在相同规范评论
-                # 2. Check if (source, review_id) already exists in canonical normalized_reviews table
-                cursor.execute("SELECT review_id_pk FROM normalized_reviews WHERE source = ? AND review_id = ?", (source, review_id))
-                if cursor.fetchone():
-                    skipped_count += 1
+                # 提取新抓取的清洗后字段以供比对
+                # Extract cleaned candidate fields for change detection
+                new_author = r.get("author", "Anonymous")
+                new_rating = int(r.get("rating", 1))
+                new_title = r.get("title", "") or ""
+                new_content = r.get("content", "") or ""
+                new_app_version = r.get("app_version", "") or ""
+                new_verification_url = r.get("verification_url", "") or ""
+                new_time = r.get("time")
+
+                # 2. 基于 (app_id, source, review_id) 检查 normalized_reviews 中是否已存在相同规范评论
+                # 2. Check if (app_id, source, review_id) already exists in canonical normalized_reviews table
+                cursor.execute("""
+                    SELECT review_id_pk, author, rating, title, content, app_version, verification_url
+                    FROM normalized_reviews
+                    WHERE app_id = ? AND source = ? AND review_id = ?
+                """, (app_id_or_product_id, source, review_id))
+                existing_row = cursor.fetchone()
+
+                if existing_row:
+                    # 检查内容、评分、标题、版本号等是否发生任何变更
+                    # Check if rating, content, title, app_version, or author has changed
+                    is_changed = (
+                        existing_row["rating"] != new_rating or
+                        existing_row["content"] != new_content or
+                        (existing_row["title"] or "") != new_title or
+                        (existing_row["app_version"] or "") != new_app_version or
+                        (existing_row["author"] or "") != new_author
+                    )
+
+                    if is_changed:
+                        # 执行原地更新，更新最新字段值，并将 raw_id 指向最新观测，记录 updated_at
+                        # Perform in-place update with updated_at timestamp & pointer to latest raw_id observation
+                        updated_now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                        cursor.execute("""
+                            UPDATE normalized_reviews
+                            SET raw_id = ?, author = ?, rating = ?, title = ?, content = ?,
+                                app_version = ?, verification_url = ?, updated_at = ?
+                            WHERE review_id_pk = ?
+                        """, (
+                            raw_id, new_author, new_rating, new_title, new_content,
+                            new_app_version, new_verification_url, updated_now,
+                            existing_row["review_id_pk"]
+                        ))
+                        updated_count += 1
+                    else:
+                        # 字段完全无变化，判定为未变更的完全重复，跳过更新
+                        # Completely unchanged duplicate, skip update
+                        skipped_count += 1
                     continue
 
                 try:
-                    # 3. 插入 normalized_reviews 表
-                    # 3. Insert into normalized_reviews canonical table
+                    # 3. 新评论入库插入 normalized_reviews 表
+                    # 3. Insert new canonical review into normalized_reviews table
                     cursor.execute("""
                         INSERT INTO normalized_reviews (
-                            source, review_id, raw_id, app_id, author, rating, title, content,
-                            time, retrieved_at, app_version, verification_url
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            app_id, source, review_id, raw_id, author, rating, title, content,
+                            time, retrieved_at, app_version, verification_url, updated_at
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
                     """, (
+                        app_id_or_product_id,
                         source,
                         review_id,
                         raw_id,
-                        app_id_or_product_id,
-                        r.get("author", "Anonymous"),
-                        int(r.get("rating", 1)),
-                        r.get("title", ""),
-                        r.get("content", ""),
-                        r.get("time"),
+                        new_author,
+                        new_rating,
+                        new_title,
+                        new_content,
+                        new_time,
                         retrieved_at,
-                        r.get("app_version", ""),
-                        r.get("verification_url", "")
+                        new_app_version,
+                        new_verification_url
                     ))
                     inserted_count += 1
                 except sqlite3.IntegrityError:
@@ -426,7 +545,7 @@ class DatabaseManager:
 
             conn.commit()
 
-        return inserted_count, skipped_count
+        return inserted_count, updated_count, skipped_count
 
     def verify_data_health(self) -> Dict[str, Any]:
         """
@@ -456,12 +575,13 @@ class DatabaseManager:
             cursor.execute("SELECT COUNT(*) AS cnt FROM collection_errors;")
             errors_cnt = cursor.fetchone()["cnt"]
 
-            # 2. 字段 NULL 缺失数统计
+            # 2. 字段 NULL 缺失数与更新数统计
             cursor.execute("""
                 SELECT 
                     SUM(CASE WHEN time IS NULL OR time = 'N/A' THEN 1 ELSE 0 END) AS missing_times,
                     SUM(CASE WHEN app_version IS NULL OR app_version = '' THEN 1 ELSE 0 END) AS missing_versions,
-                    SUM(CASE WHEN title IS NULL OR title = '' THEN 1 ELSE 0 END) AS missing_titles
+                    SUM(CASE WHEN title IS NULL OR title = '' THEN 1 ELSE 0 END) AS missing_titles,
+                    SUM(CASE WHEN updated_at IS NOT NULL THEN 1 ELSE 0 END) AS total_updated_reviews
                 FROM normalized_reviews;
             """)
             missing_row = cursor.fetchone()
@@ -482,6 +602,7 @@ class DatabaseManager:
             health = {
                 "registered_apps_count": apps_cnt,
                 "total_reviews_in_db": total_reviews,
+                "total_updated_reviews": (missing_row["total_updated_reviews"] if missing_row and missing_row["total_updated_reviews"] is not None else 0),
                 "raw_payloads_count": raw_cnt,
                 "total_ingestion_runs": runs_cnt,
                 "run_targets_count": targets_cnt,

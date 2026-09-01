@@ -75,6 +75,9 @@ python -m phase2.main --health-check
 # Run 2-App controlled database integration test (Initial Load, Immediate Repeat, Simulated Partial-Overlap)
 python -m phase2.main --test-2apps
 
+# Run review modification handling & target-scoped uniqueness controlled test (4-pass verification)
+python -m phase2.main --test-modifications
+
 # Execute 5-App 3-case incremental ingestion tests & print reconciliation matrix
 python -m phase2.main --test-cases
 ```
@@ -91,7 +94,7 @@ python -m unittest discover -s tests
 
 ```
 ├── docs/                                # Formal Engineering & Database Design Specs
-│   └── phase2_database_design.md        # 6-table ER diagram, table definitions & Data Dictionary (v1.1)
+│   └── phase2_database_design.md        # 6-table ER diagram, table definitions & Data Dictionary (v1.2)
 │
 ├── phase1/                              # Phase 1 Source Selection & Benchmark Module
 │   ├── scrapers.py                      # Candidate scrapers & connectivity checkers
@@ -130,7 +133,7 @@ Based on the quantitative results from controlled validation tests across 5 majo
 ### 6.1 Primary Source Selection: **Google Play Store**
 - **Endpoint Reliability**: Highly stable protocol. While the Apple App Store RSS JSON endpoints experience regional restrictions, Google Play scraper maintained a **100% connectivity success rate** delivering structured real reviews across target apps.
 - **Metadata Integrity**: Google Play Store reviews provide native second-level timestamps (`at` datetime payload) and robust app version mapping (`appVersion`).
-- **Idempotency**: Controlled short-window collection testing confirmed **100% duplicate record skipping** during immediate consecutive polling. Canonical deduplication is enforced at the database level using `(source, review_id)`.
+- **Idempotency**: Controlled short-window collection testing confirmed **100% duplicate record skipping** during immediate consecutive polling. Canonical deduplication is enforced at the database level using `(app_id, source, review_id)`.
 
 ### 6.2 Secondary Ingestion Stream: **Apple App Store**
 - **Apple App Store**: Retained as a **Secondary Stream** to harvest platform-specific iOS user feedback. 
@@ -140,5 +143,6 @@ Based on the quantitative results from controlled validation tests across 5 majo
 Phase 2 establishes a formal 6-table relational database model (`data_ingestion.db`) featuring:
 1. **Full Execution Visibility**: Every run (SUCCESS, EMPTY, PARTIAL, FAILED) is recorded in `ingestion_runs`, `run_targets`, and `collection_errors`.
 2. **Raw Data Preservation & Lineage**: `raw_reviews` stores untouched raw JSON payloads across runs for zero-loss feature engineering and full auditability.
-3. **Canonical Composite Deduplication**: Composite unique constraint `UNIQUE(source, review_id)` on `normalized_reviews` ensures cross-platform idempotent loading.
-4. **Controlled Integration Testing**: Verifies initial load, immediate repeat run (short-window idempotency), and incremental run with new and existing reviews.
+3. **Target-Scoped Canonical Deduplication**: Composite unique constraint `UNIQUE(app_id, source, review_id)` on `normalized_reviews` ensures target-level idempotent loading.
+4. **Dynamic Review Modification Handling**: Detects user review content/rating updates, performs in-place update with `updated_at` timestamp & `raw_id` lineage pointer, and enforces the 5-dimensional reconciliation equation: $\text{Total Fetched} = \text{Inserted} + \text{Updated} + \text{Skipped} + \text{Failed}$.
+5. **Controlled Integration Testing**: Verifies initial load, immediate repeat run (short-window idempotency), modified review in-place updates, and incremental runs with strict mathematical reconciliation.
